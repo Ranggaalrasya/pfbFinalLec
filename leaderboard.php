@@ -31,7 +31,7 @@ if (is_db_connected()) {
             (SELECT b.name FROM user_badges ub JOIN badges b ON ub.badge_id = b.id WHERE ub.user_id = u.id ORDER BY b.min_points DESC LIMIT 1) AS badge_name,
             (SELECT b.icon FROM user_badges ub JOIN badges b ON ub.badge_id = b.id WHERE ub.user_id = u.id ORDER BY b.min_points DESC LIMIT 1) AS badge_icon
         FROM users u
-        WHERE u.role = 'student' AND u.is_active = 1
+        WHERE u.role IN ('user', 'student') AND u.is_active = 1
         ORDER BY $order_by
         LIMIT 50
     ";

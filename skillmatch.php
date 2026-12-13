@@ -52,7 +52,7 @@ if (is_db_connected() && (!empty($my_offers) || !empty($my_wants))) {
                COUNT(DISTINCT r.id) AS review_count
         FROM users u
         LEFT JOIN reviews r ON r.reviewee_id = u.id AND r.is_hidden = 0
-        WHERE u.id != $user_id AND u.role = 'user' AND u.is_active = 1
+        WHERE u.id != $user_id AND u.role IN ('user', 'student') AND u.is_active = 1
         GROUP BY u.id
     ");
 

@@ -32,7 +32,7 @@ if (is_db_connected()) {
     $u_res = $conn->query("
         SELECT 
             COUNT(*) AS total_users,
-            SUM(CASE WHEN role = 'student' THEN 1 ELSE 0 END) AS total_students,
+            SUM(CASE WHEN role IN ('user', 'student') THEN 1 ELSE 0 END) AS total_students,
             SUM(CASE WHEN role = 'admin' THEN 1 ELSE 0 END) AS total_admins,
             SUM(points) AS total_points
         FROM users

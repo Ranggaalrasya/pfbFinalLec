@@ -95,24 +95,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (empty($errors)) {
                 // hash password pake bcrypt bawaan php yang udah teruji aman
                 $password_hash = password_hash($password, PASSWORD_BCRYPT);
-                $initial_points = 20; // bonus selamat datang
 
                 $insert_stmt = $conn->prepare("
                     INSERT INTO users (name, nim, email, password, major, batch_year, role, points, total_points, is_active)
-                    VALUES (?, ?, ?, ?, ?, ?, 'user', ?, ?, 1)
+                    VALUES (?, ?, ?, ?, ?, ?, 'user', 0, 0, 1)
                 ");
 
                 if ($insert_stmt) {
-                    $insert_stmt->bind_param("sssssiii", $name, $nim, $email, $password_hash, $major, $batch_year, $initial_points, $initial_points);
+                    $insert_stmt->bind_param("sssssi", $name, $nim, $email, $password_hash, $major, $batch_year);
                     if ($insert_stmt->execute()) {
                         $new_user_id = $insert_stmt->insert_id;
                         $insert_stmt->close();
 
-                        // catat transaksi poin bonus selamat datang
+                        // catat transaksi poin bonus selamat datang (+20 poin & auto-award badge Bibit)
                         add_points($new_user_id, 20, 'welcome', 'Bonus selamat datang akun mahasiswa baru TukarSkill');
-
-                        // kasih badge pertama: Bibit 🌱
-                        $conn->query("INSERT IGNORE INTO user_badges (user_id, badge_id) VALUES ($new_user_id, 1)");
 
                         // set pesan sukses & arahkan ke halaman login
                         set_flash('success', 'Akun kamu berhasil dibuat! Bonus +20 Poin selamat datang sudah masuk. Silakan login ya!');
@@ -227,8 +223,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <label style="display: block; font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 6px;">
                             Password <span style="color: var(--danger);">*</span>
                         </label>
-                        <input type="password" name="password" placeholder="Min. 8 karakter" 
-                               style="width: 100%; padding: 12px 16px; border-radius: var(--radius-md); border: 1px solid <?= isset($errors['password']) ? 'var(--danger)' : 'var(--gray-200)' ?>; font-family: inherit; font-size: 14px; outline: none;">
+                        <div class="password-field-wrap">
+                            <input type="password" id="reg-password" name="password" placeholder="Min. 8 karakter" 
+                                   style="width: 100%; padding: 12px 44px 12px 16px; border-radius: var(--radius-md); border: 1px solid <?= isset($errors['password']) ? 'var(--danger)' : 'var(--gray-200)' ?>; font-family: inherit; font-size: 14px; outline: none;">
+                            <button type="button" class="password-toggle-btn" data-toggle-password="reg-password" aria-label="Tampilkan password" title="Tampilkan/Sembunyikan password">
+                                <?= icon('eye', '', '16px') ?>
+                            </button>
+                        </div>
+                        <div id="pw-strength-meter" class="pw-strength-meter" aria-live="polite">
+                            <div class="pw-strength-bars">
+                                <span class="pw-strength-bar"></span>
+                                <span class="pw-strength-bar"></span>
+                                <span class="pw-strength-bar"></span>
+                                <span class="pw-strength-bar"></span>
+                            </div>
+                            <span id="pw-strength-label" class="pw-strength-label">Minimal 8 karakter</span>
+                        </div>
                         <?php if (isset($errors['password'])): ?>
                             <span style="display: block; font-size: 12px; color: var(--danger); margin-top: 4px;"><?= e($errors['password']) ?></span>
                         <?php endif; ?>
@@ -237,8 +247,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <label style="display: block; font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 6px;">
                             Ulangi Password <span style="color: var(--danger);">*</span>
                         </label>
-                        <input type="password" name="password_confirm" placeholder="Ketik ulang password" 
-                               style="width: 100%; padding: 12px 16px; border-radius: var(--radius-md); border: 1px solid <?= isset($errors['password_confirm']) ? 'var(--danger)' : 'var(--gray-200)' ?>; font-family: inherit; font-size: 14px; outline: none;">
+                        <div class="password-field-wrap">
+                            <input type="password" id="reg-password-confirm" name="password_confirm" placeholder="Ketik ulang password" 
+                                   style="width: 100%; padding: 12px 44px 12px 16px; border-radius: var(--radius-md); border: 1px solid <?= isset($errors['password_confirm']) ? 'var(--danger)' : 'var(--gray-200)' ?>; font-family: inherit; font-size: 14px; outline: none;">
+                            <button type="button" class="password-toggle-btn" data-toggle-password="reg-password-confirm" aria-label="Tampilkan konfirmasi password" title="Tampilkan/Sembunyikan password">
+                                <?= icon('eye', '', '16px') ?>
+                            </button>
+                        </div>
                         <?php if (isset($errors['password_confirm'])): ?>
                             <span style="display: block; font-size: 12px; color: var(--danger); margin-top: 4px;"><?= e($errors['password_confirm']) ?></span>
                         <?php endif; ?>

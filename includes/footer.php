@@ -18,7 +18,7 @@
             </div>
 
             <!-- Plain border-radius container dengan grid info kotak (Clean White Box persis referensi) -->
-            <div class="sdg-plain-container" style="background: #ffffff; border-radius: 18px; padding: 22px 24px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28); border: 1px solid #e2e8f0;">
+            <div class="sdg-plain-container" style="background: #ffffff; border-radius: 18px; padding: 22px 24px; gap: 14px; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28); border: 1px solid #e2e8f0;">
                 <div class="sdg-slot-item" style="display: flex; flex-direction: column; align-items: center; text-align: center; padding: 10px 6px; border-radius: 12px; transition: transform 0.2s ease;">
                     <div class="sdg-slot-icon" style="color: #2563eb; margin-bottom: 8px; display: flex; align-items: center; justify-content: center; height: 36px;"><?= icon('graduation-cap', '', 26) ?></div>
                     <strong class="sdg-slot-title" style="color: #0f172a; font-size: 13px; font-weight: 800; display: block; line-height: 1.2;">SDG 4</strong>
@@ -120,7 +120,10 @@
 </footer>
 
 <!-- Panggil file javascript interaktif kita -->
-<script src="assets/js/script.js"></script>
+<!-- Tombol Floating Kembali ke Atas -->
+<button type="button" id="back-to-top" class="back-to-top" aria-label="Kembali ke atas" title="Kembali ke atas">↑</button>
+
+<script src="assets/js/script.js?v=<?= file_exists(__DIR__ . '/../assets/js/script.js') ? filemtime(__DIR__ . '/../assets/js/script.js') : time() ?>"></script>
 
 </body>
 </html>

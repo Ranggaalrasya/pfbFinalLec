@@ -29,6 +29,7 @@ $unread_notifs = $logged_user ? get_unread_notifications_count($logged_user['id'
     <link rel="icon" type="image/svg+xml" href="assets/img/logo.svg">
 </head>
 <body>
+<div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
 
 <!-- Peringatan kalo database XAMPP belum aktif atau belum diimport -->
 <?php if (!is_db_connected()): ?>

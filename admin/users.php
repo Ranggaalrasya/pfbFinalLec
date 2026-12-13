@@ -75,10 +75,10 @@ if (is_db_connected()) {
         $params[] = $search_wild;
     }
 
-    if ($role_filter === 'student' || $role_filter === 'admin') {
-        $where_clauses[] = "role = ?";
-        $types .= "s";
-        $params[] = $role_filter;
+    if ($role_filter === 'student') {
+        $where_clauses[] = "role IN ('user', 'student')";
+    } elseif ($role_filter === 'admin') {
+        $where_clauses[] = "role = 'admin'";
     }
 
     if ($status_filter === '1' || $status_filter === '0') {

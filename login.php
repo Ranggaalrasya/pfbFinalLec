@@ -141,8 +141,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         </label>
                         <span style="font-size: 12px; color: var(--gray-400);">Lupa? Hubungi admin</span>
                     </div>
-                    <input type="password" name="password" placeholder="Masukkan password akunmu" required
-                           style="width: 100%; padding: 12px 16px; border-radius: var(--radius-md); border: 1px solid var(--gray-200); font-family: inherit; font-size: 14px; outline: none;">
+                    <div class="password-field-wrap">
+                        <input type="password" id="login-password" name="password" placeholder="Masukkan password akunmu" required
+                               style="width: 100%; padding: 12px 44px 12px 16px; border-radius: var(--radius-md); border: 1px solid var(--gray-200); font-family: inherit; font-size: 14px; outline: none;">
+                        <button type="button" class="password-toggle-btn" data-toggle-password="login-password" aria-label="Tampilkan password" title="Tampilkan/Sembunyikan password">
+                            <?= icon('eye', '', '16px') ?>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Checkbox Ingat Saya -->
@@ -160,12 +165,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </form>
 
             <!-- Info Akun Cepat Buat Demo Ujian / Dosen -->
-            <div style="background: var(--blue-50); border: 1px solid var(--blue-100); border-radius: var(--radius-md); padding: 12px 16px; margin-top: 24px; font-size: 12px; color: var(--blue-600);">
-                <div style="display: flex; align-items: center; gap: 6px; font-weight: 700; margin-bottom: 4px;">
+            <div style="background: var(--blue-50); border: 1px solid var(--blue-100); border-radius: var(--radius-md); padding: 14px 16px; margin-top: 24px; font-size: 12px; color: var(--blue-600);">
+                <div style="display: flex; align-items: center; gap: 6px; font-weight: 700; margin-bottom: 6px;">
                     <?= icon('info', '', '14px') ?> Akun Uji Coba Demo:
                 </div>
                 • <strong>Mahasiswa:</strong> <code>rangga.alrasya@binus.ac.id</code> / <code>password123</code><br>
                 • <strong>Admin:</strong> <code>admin@tukarskill.id</code> / <code>admin123</code>
+                <div class="demo-fill-actions">
+                    <button type="button" class="demo-fill-btn" data-demo-email="rangga.alrasya@binus.ac.id" data-demo-pass="password123">
+                        Isi Akun Mahasiswa
+                    </button>
+                    <button type="button" class="demo-fill-btn" data-demo-email="admin@tukarskill.id" data-demo-pass="admin123">
+                        Isi Akun Admin
+                    </button>
+                </div>
             </div>
 
             <!-- Link Daftar Akun Baru -->

@@ -19,15 +19,15 @@ $current_admin_page = basename($_SERVER['PHP_SELF']);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= isset($page_title) ? e($page_title) . ' — Admin TukarSkill' : 'Admin Panel — TukarSkill' ?></title>
-    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/style.css?v=<?= file_exists(__DIR__ . '/../assets/css/style.css') ? filemtime(__DIR__ . '/../assets/css/style.css') : time() ?>">
     <link rel="icon" type="image/svg+xml" href="../assets/img/logo.svg">
 </head>
 <body style="background: #f8fafc; min-height: 100vh; display: flex; flex-direction: column;">
 
 <!-- Alert DB kalo offline -->
 <?php if (!is_db_connected()): ?>
-    <div style="background: #fef2f2; color: #991b1b; padding: 12px 20px; font-size: 13px; text-align: center; border-bottom: 1px solid #fecaca; font-weight: 600;">
-        ⚠️ <?= e($db_error_message) ?>
+    <div style="background: #fef2f2; color: #991b1b; padding: 12px 20px; font-size: 13px; text-align: center; border-bottom: 1px solid #fecaca; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px;">
+        <?= icon('alert-triangle', '', 16) ?> <span><?= e($db_error_message) ?></span>
     </div>
 <?php endif; ?>
 
@@ -35,7 +35,7 @@ $current_admin_page = basename($_SERVER['PHP_SELF']);
 <div class="toast-container">
     <?php $flash = get_flash(); if ($flash): ?>
         <div class="toast toast-<?= e($flash['type']) ?>">
-            <span><?= ($flash['type'] === 'success') ? '✅' : (($flash['type'] === 'danger') ? '❌' : 'ℹ️') ?></span>
+            <span><?= ($flash['type'] === 'success') ? icon('check-circle', '', 18) : (($flash['type'] === 'danger') ? icon('x-circle', '', 18) : icon('info', '', 18)) ?></span>
             <div><?= e($flash['message']) ?></div>
         </div>
     <?php endif; ?>
