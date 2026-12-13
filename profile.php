@@ -1,13 +1,8 @@
 <?php
-// ==============================================================
-// profile.php
-// halaman kelola & edit profil mahasiswa, foto, WhatsApp, dan ganti password
-// ==============================================================
 
 $page_title = "Profil Saya";
 require_once __DIR__ . '/includes/header.php';
 
-// hanya mahasiswa yang sudah login yang boleh buka halaman ini
 require_login();
 
 $user = current_user();
@@ -16,9 +11,6 @@ $user_id = $user['id'];
 $success_msg = '';
 $error_msg = '';
 
-// --------------------------------------------------------------
-// 1. PROSES UPDATE DATA PROFIL & UPLOAD AVATAR
-// --------------------------------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'update_profile') {
     verify_csrf();
 
@@ -33,7 +25,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     } else {
         $new_photo_name = $user['photo'];
 
-        // Cek apakah ada file foto avatar yang diupload
         if (isset($_FILES['photo']) && $_FILES['photo']['error'] === UPLOAD_ERR_OK) {
             $file_tmp = $_FILES['photo']['tmp_name'];
             $file_name = $_FILES['photo']['name'];
@@ -47,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             } elseif ($file_size > 2 * 1024 * 1024) {
                 $error_msg = 'Ukuran foto maksimal 2 MB ya.';
             } else {
-                // bikin nama file acak unik biar ga bentrok sama foto user lain
+
                 $new_photo_name = 'avatar_' . $user_id . '_' . time() . '.' . $file_ext;
                 $upload_dir = __DIR__ . '/uploads/avatars/';
 
@@ -56,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 }
 
                 if (move_uploaded_file($file_tmp, $upload_dir . $new_photo_name)) {
-                    // hapus foto lama kalo ada dan bukan default
+
                     if (!empty($user['photo']) && file_exists($upload_dir . $user['photo'])) {
                         @unlink($upload_dir . $user['photo']);
                     }
@@ -72,12 +63,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 $stmt->bind_param("ssisssi", $name, $major, $batch_year, $whatsapp, $bio, $new_photo_name, $user_id);
                 if ($stmt->execute()) {
                     $success_msg = 'Profil kamu berhasil diperbarui!';
-                    
-                    // Cek bonus kelengkapan profil (+10 poin) jika baru pertama kali melengkapi bio dan skill
+
                     $q_bonus = $conn->query("SELECT profile_bonus_given FROM users WHERE id = $user_id");
                     if ($q_bonus && $b_row = $q_bonus->fetch_assoc()) {
                         if ($b_row['profile_bonus_given'] == 0 && !empty($bio)) {
-                            // hitung apakah udah punya skill offer & want
+
                             $q_offer = $conn->query("SELECT 1 FROM user_skills WHERE user_id = $user_id AND type = 'offer' LIMIT 1");
                             $q_want = $conn->query("SELECT 1 FROM user_skills WHERE user_id = $user_id AND type = 'want' LIMIT 1");
                             if ($q_offer->num_rows > 0 && $q_want->num_rows > 0) {
@@ -88,7 +78,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                         }
                     }
 
-                    // refresh data current user
                     $_SESSION['user_name'] = $name;
                     $user = current_user();
                 } else {
@@ -100,9 +89,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     }
 }
 
-// --------------------------------------------------------------
-// 2. PROSES GANTI PASSWORD
-// --------------------------------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'change_password') {
     verify_csrf();
 
@@ -117,7 +103,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     } elseif ($new_pass !== $confirm_pass) {
         $error_msg = 'Konfirmasi password baru tidak cocok.';
     } elseif (is_db_connected()) {
-        // verifikasi password saat ini
+
         $q_pass = $conn->query("SELECT password FROM users WHERE id = $user_id");
         if ($q_pass && $row_pass = $q_pass->fetch_assoc()) {
             if (password_verify($current_pass, $row_pass['password'])) {
@@ -136,14 +122,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     }
 }
 
-// Ambil info badges yang dimiliki user
 $user_badges = [];
 if (is_db_connected()) {
     $b_res = $conn->query("
-        SELECT b.name, b.icon, b.description, ub.earned_at 
-        FROM user_badges ub 
-        JOIN badges b ON ub.badge_id = b.id 
-        WHERE ub.user_id = $user_id 
+        SELECT b.name, b.icon, b.description, ub.earned_at
+        FROM user_badges ub
+        JOIN badges b ON ub.badge_id = b.id
+        WHERE ub.user_id = $user_id
         ORDER BY b.min_points DESC
     ");
     if ($b_res) {
@@ -155,8 +140,7 @@ if (is_db_connected()) {
 ?>
 
 <div class="container" style="padding: 40px 16px 80px;">
-    
-    <!-- Header Halaman Profil -->
+
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 32px;">
         <div>
             <h1 style="font-size: 28px; font-weight: 800; color: var(--ink);">Profil & Akun Saya</h1>
@@ -174,7 +158,6 @@ if (is_db_connected()) {
         </div>
     </div>
 
-    <!-- Alert Notifikasi -->
     <?php if (!empty($success_msg)): ?>
         <div style="background: var(--mint); border-left: 4px solid #10b981; color: var(--mint-dark); padding: 14px 20px; border-radius: var(--radius-sm); margin-bottom: 24px; font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 10px;">
             <?= icon('check-circle', '', '18px') ?>
@@ -189,14 +172,11 @@ if (is_db_connected()) {
         </div>
     <?php endif; ?>
 
-    <!-- Layout Grid Profil: Kiri (Kartu Ringkas) + Kanan (Formulir Edit) -->
     <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 28px; align-items: start;">
-        
-        <!-- KOLOM KIRI: Kartu Ringkasan Mahasiswa -->
+
         <div>
             <div style="background: var(--white); border-radius: var(--radius-xl); padding: 32px; box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200); text-align: center;">
-                
-                <!-- Avatar Profil dengan render_avatar -->
+
                 <div style="display: flex; justify-content: center; margin-bottom: 16px;">
                     <?= render_avatar($user['photo'], $user['name'], 100) ?>
                 </div>
@@ -205,7 +185,6 @@ if (is_db_connected()) {
                 <p style="font-size: 13px; color: var(--gray-600); margin-top: 2px;">NIM: <?= e($user['nim']) ?></p>
                 <p style="font-size: 13px; color: var(--blue-600); font-weight: 600; margin-top: 2px;"><?= e($user['major']) ?> (<?= e($user['batch_year'] ?? '-') ?>)</p>
 
-                <!-- Status Saldo Poin & Badge -->
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--gray-200);">
                     <div style="background: var(--blue-50); padding: 12px; border-radius: var(--radius-md);">
                         <span style="font-size: 11px; font-weight: 700; color: var(--blue-600); text-transform: uppercase;">Saldo Poin</span>
@@ -223,7 +202,6 @@ if (is_db_connected()) {
                     </div>
                 </div>
 
-                <!-- Koleksi Badge yang Diraih -->
                 <div style="margin-top: 24px; text-align: left;">
                     <h4 style="font-size: 13px; font-weight: 700; color: var(--gray-600); text-transform: uppercase; margin-bottom: 10px;">Badge Dimiliki:</h4>
                     <div style="display: flex; flex-wrap: wrap; gap: 8px;">
@@ -242,10 +220,8 @@ if (is_db_connected()) {
             </div>
         </div>
 
-        <!-- KOLOM KANAN: Form Edit Profil & Keamanan -->
         <div style="display: flex; flex-direction: column; gap: 28px;">
-            
-            <!-- 1. Formulir Biodata -->
+
             <div style="background: var(--white); border-radius: var(--radius-xl); padding: 36px; box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200);">
                 <h3 style="font-size: 18px; font-weight: 800; color: var(--ink); margin-bottom: 20px;">Informasi Pribadi</h3>
 
@@ -253,7 +229,6 @@ if (is_db_connected()) {
                     <?= csrf_field() ?>
                     <input type="hidden" name="action" value="update_profile">
 
-                    <!-- Nama & Email -->
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px;">
                         <div>
                             <label style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px;">Nama Lengkap</label>
@@ -267,7 +242,6 @@ if (is_db_connected()) {
                         </div>
                     </div>
 
-                    <!-- Jurusan & Angkatan -->
                     <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 18px;">
                         <div>
                             <label style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px;">Jurusan Kuliah</label>
@@ -281,7 +255,6 @@ if (is_db_connected()) {
                         </div>
                     </div>
 
-                    <!-- Nomor WhatsApp -->
                     <div style="margin-bottom: 18px;">
                         <label style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px;">
                             Nomor WhatsApp <small style="font-weight: 400; color: var(--gray-400);">(Hanya dibagikan ke partner setelah request disetujui)</small>
@@ -290,7 +263,6 @@ if (is_db_connected()) {
                                style="width: 100%; padding: 12px 16px; border-radius: var(--radius-md); border: 1px solid var(--gray-200); font-family: inherit; font-size: 14px; outline: none;">
                     </div>
 
-                    <!-- Bio Singkat -->
                     <div style="margin-bottom: 18px;">
                         <label style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px;">
                             Bio & Minat Belajar
@@ -299,7 +271,6 @@ if (is_db_connected()) {
                                   style="width: 100%; padding: 12px 16px; border-radius: var(--radius-md); border: 1px solid var(--gray-200); font-family: inherit; font-size: 14px; outline: none; resize: vertical;"><?= e($user['bio'] ?? '') ?></textarea>
                     </div>
 
-                    <!-- Upload Foto Avatar Baru -->
                     <div style="margin-bottom: 26px;">
                         <label style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px;">
                             Foto Profil Baru (Maks 2 MB, JPG/PNG/WEBP)
@@ -308,14 +279,12 @@ if (is_db_connected()) {
                                style="font-size: 13px; color: var(--gray-600);">
                     </div>
 
-                    <!-- Tombol Simpan Perubahan -->
                     <button type="submit" class="btn btn-primary">
                         Simpan Perubahan Profil <span class="btn-arrow">✓</span>
                     </button>
                 </form>
             </div>
 
-            <!-- 2. Formulir Ganti Password -->
             <div style="background: var(--white); border-radius: var(--radius-xl); padding: 36px; box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200);">
                 <h3 style="font-size: 18px; font-weight: 800; color: var(--ink); margin-bottom: 8px;">Ganti Password</h3>
                 <p style="font-size: 13px; color: var(--gray-600); margin-bottom: 20px;">Pastikan gunakan kombinasi password yang kuat dan mudah kamu ingat.</p>

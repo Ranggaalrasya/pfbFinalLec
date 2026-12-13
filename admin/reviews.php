@@ -1,34 +1,24 @@
 <?php
-// ==============================================================
-// admin/reviews.php
-// moderasi ulasan & rating pertukaran skill antar mahasiswa
-// pantau komentar spam / tidak pantas & aksi hapus ulasan
-// ==============================================================
 
 $page_title = "Moderasi Ulasan";
 require_once __DIR__ . '/header.php';
 
-// --------------------------------------------------------------
-// PROSES AKSI HAPUS ULASAN
-// --------------------------------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_db_connected()) {
     verify_csrf();
     $action = $_POST['action'] ?? '';
     $review_id = (int)($_POST['review_id'] ?? 0);
 
     if ($action === 'delete' && $review_id > 0) {
-        // Ambil reviewee_id sebelum dihapus buat recalculate rating
+
         $q_chk = $conn->query("SELECT reviewee_id FROM reviews WHERE id = $review_id LIMIT 1");
         if ($q_chk && $row = $q_chk->fetch_assoc()) {
             $reviewee_id = (int)$row['reviewee_id'];
 
-            // Hapus review
             $conn->query("DELETE FROM reviews WHERE id = $review_id");
 
-            // Hitung ulang rata-rata rating mahasiswa bersangkutan
             $conn->query("
-                UPDATE users 
-                SET rating = COALESCE((SELECT ROUND(AVG(rating), 2) FROM reviews WHERE reviewee_id = $reviewee_id), 0.0) 
+                UPDATE users
+                SET rating = COALESCE((SELECT ROUND(AVG(rating), 2) FROM reviews WHERE reviewee_id = $reviewee_id), 0.0)
                 WHERE id = $reviewee_id
             ");
 
@@ -40,9 +30,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_db_connected()) {
     exit;
 }
 
-// --------------------------------------------------------------
-// FILTER & SEARCH QUERY ULASAN
-// --------------------------------------------------------------
 $q = trim($_GET['q'] ?? '');
 $star_filter = (int)($_GET['rating'] ?? 0);
 
@@ -69,7 +56,7 @@ if (is_db_connected()) {
 
     $where_sql = implode(" AND ", $where_clauses);
     $sql = "
-        SELECT 
+        SELECT
             r.*,
             u_rev.name AS reviewer_name, u_rev.major AS reviewer_major,
             u_ree.name AS reviewee_name, u_ree.major AS reviewee_major,
@@ -98,7 +85,6 @@ if (is_db_connected()) {
 
 <div style="max-width: 1280px; margin: 0 auto;">
 
-    <!-- HEADER TITLE -->
     <div style="margin-bottom: 24px;">
         <h1 style="font-size: 26px; font-weight: 800; color: #0f172a;">
             Moderasi Ulasan Komunitas (<?= count($reviews) ?>)
@@ -108,12 +94,11 @@ if (is_db_connected()) {
         </p>
     </div>
 
-    <!-- FILTER BAR -->
     <div style="background: white; border-radius: 12px; padding: 16px 20px; border: 1px solid #e2e8f0; margin-bottom: 24px; box-shadow: var(--shadow-sm);">
         <form action="reviews.php" method="GET" style="display: flex; gap: 12px; flex-wrap: wrap;">
-            
+
             <div style="flex: 2; min-width: 200px;">
-                <input type="text" name="q" value="<?= e($q) ?>" placeholder="Cari isi ulasan atau nama mahasiswa..." 
+                <input type="text" name="q" value="<?= e($q) ?>" placeholder="Cari isi ulasan atau nama mahasiswa..."
                        style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13px; outline: none;">
             </div>
 
@@ -137,7 +122,6 @@ if (is_db_connected()) {
         </form>
     </div>
 
-    <!-- TABEL LIST REVIEW -->
     <div style="background: white; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: var(--shadow-sm); overflow: hidden;">
         <div style="overflow-x: auto;">
             <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">

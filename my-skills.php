@@ -1,13 +1,9 @@
 <?php
-// ==============================================================
-// my-skills.php
-// halaman kelola skill yang BISA diajarkan & INGIN dipelajari + jadwal luang
-// ==============================================================
 
 $page_title = "Skill & Jadwal Saya";
 require_once __DIR__ . '/includes/header.php';
 
-require_login(); // satpam halaman: wajib login
+require_login();
 
 $user = current_user();
 $user_id = (int)$user['id'];
@@ -15,14 +11,11 @@ $user_id = (int)$user['id'];
 $success_msg = '';
 $error_msg = '';
 
-// --------------------------------------------------------------
-// 1. TAMBAH SKILL BARU (Bisa / Ingin Belajar)
-// --------------------------------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'add_skill') {
     verify_csrf();
 
     $skill_id = (int)($_POST['skill_id'] ?? 0);
-    $type = $_POST['type'] ?? 'offer'; // 'offer' (bisa) atau 'want' (ingin)
+    $type = $_POST['type'] ?? 'offer';
     $level = $_POST['level'] ?? 'menengah';
     $description = trim($_POST['description'] ?? '');
 
@@ -33,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     } elseif (!in_array($level, ['pemula', 'menengah', 'mahir'])) {
         $error_msg = 'Level skill tidak valid.';
     } elseif (is_db_connected()) {
-        // Cek apakah user udah pernah nambahin skill yang sama di tipe yang sama
+
         $stmt_check = $conn->prepare("SELECT id FROM user_skills WHERE user_id = ? AND skill_id = ? AND type = ?");
         $stmt_check->bind_param("iis", $user_id, $skill_id, $type);
         $stmt_check->execute();
@@ -48,7 +41,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 if ($stmt_ins->execute()) {
                     $success_msg = 'Skill berhasil ditambahkan ke profilmu!';
 
-                    // Cek apakah profil sekarang udah lengkap (ada bio, ada minimal 1 offer, ada minimal 1 want)
                     $q_user = $conn->query("SELECT bio, profile_bonus_given FROM users WHERE id = $user_id");
                     if ($q_user && $u_row = $q_user->fetch_assoc()) {
                         if ($u_row['profile_bonus_given'] == 0 && !empty($u_row['bio'])) {
@@ -71,9 +63,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     }
 }
 
-// --------------------------------------------------------------
-// 2. HAPUS SKILL
-// --------------------------------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'delete_skill') {
     verify_csrf();
     $user_skill_id = (int)($_POST['user_skill_id'] ?? 0);
@@ -89,9 +78,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     }
 }
 
-// --------------------------------------------------------------
-// 3. TAMBAH JADWAL LUANG (Availability)
-// --------------------------------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'add_availability') {
     verify_csrf();
 
@@ -121,9 +107,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     }
 }
 
-// --------------------------------------------------------------
-// 4. HAPUS JADWAL LUANG
-// --------------------------------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'delete_availability') {
     verify_csrf();
     $avail_id = (int)($_POST['avail_id'] ?? 0);
@@ -139,13 +122,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     }
 }
 
-// Ambil semua katalog master skill untuk opsi dropdown
 $master_skills = [];
 if (is_db_connected()) {
     $q_skills = $conn->query("
-        SELECT s.id, s.name, c.name AS category_name 
-        FROM skills s 
-        JOIN categories c ON s.category_id = c.id 
+        SELECT s.id, s.name, c.name AS category_name
+        FROM skills s
+        JOIN categories c ON s.category_id = c.id
         ORDER BY c.name ASC, s.name ASC
     ");
     if ($q_skills) {
@@ -155,7 +137,6 @@ if (is_db_connected()) {
     }
 }
 
-// Ambil skill yang dimiliki user (Offer & Want)
 $offer_skills = [];
 $want_skills = [];
 
@@ -179,7 +160,6 @@ if (is_db_connected()) {
     }
 }
 
-// Ambil jadwal availability user
 $my_availabilities = [];
 if (is_db_connected()) {
     $q_av = $conn->query("SELECT * FROM availabilities WHERE user_id = $user_id ORDER BY FIELD(day, 'senin','selasa','rabu','kamis','jumat','sabtu','minggu'), start_time ASC");
@@ -193,7 +173,6 @@ if (is_db_connected()) {
 
 <div class="container" style="padding: 40px 16px 80px;">
 
-    <!-- Header Halaman -->
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 32px;">
         <div>
             <h1 style="font-size: 28px; font-weight: 800; color: var(--ink);">Katalog Skill & Jadwal Saya</h1>
@@ -211,7 +190,6 @@ if (is_db_connected()) {
         </div>
     </div>
 
-    <!-- Alert Notifikasi Sukses / Gagal -->
     <?php if (!empty($success_msg)): ?>
         <div style="background: var(--mint); border-left: 4px solid #10b981; color: var(--mint-dark); padding: 14px 20px; border-radius: var(--radius-sm); margin-bottom: 24px; font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 10px;">
             <?= icon('check-circle', '', '18px') ?>
@@ -226,10 +204,8 @@ if (is_db_connected()) {
         </div>
     <?php endif; ?>
 
-    <!-- DUA KOLOM: Form Tambah Skill (Kiri) + Daftar Skill Saya (Kanan) -->
     <div style="display: grid; grid-template-columns: 1.1fr 1.9fr; gap: 28px; align-items: start; margin-bottom: 40px;">
-        
-        <!-- KOLOM KIRI: Form Tambah Skill -->
+
         <div style="background: var(--white); border-radius: var(--radius-xl); padding: 32px; box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200);">
             <h3 style="font-size: 18px; font-weight: 800; color: var(--ink); margin-bottom: 18px; display: flex; align-items: center; gap: 8px;">
                 <?= icon('plus', '', '18px') ?> Tambah Skill Baru
@@ -239,7 +215,6 @@ if (is_db_connected()) {
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="add_skill">
 
-                <!-- Pilihan Tipe Skill (Bisa vs Ingin Belajar) -->
                 <div style="margin-bottom: 18px;">
                     <label style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 8px;">Tipe Skill</label>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
@@ -254,7 +229,6 @@ if (is_db_connected()) {
                     </div>
                 </div>
 
-                <!-- Dropdown Pilih Skill dari Master Katalog -->
                 <div style="margin-bottom: 18px;">
                     <label style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px;">Pilih Skill</label>
                     <select name="skill_id" required style="width: 100%; padding: 12px 16px; border-radius: var(--radius-md); border: 1px solid var(--gray-200); font-family: inherit; font-size: 14px; outline: none; background: var(--white);">
@@ -269,7 +243,6 @@ if (is_db_connected()) {
                     </select>
                 </div>
 
-                <!-- Tingkat / Level Penguasaan -->
                 <div style="margin-bottom: 18px;">
                     <label style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px;">Tingkat Kemahiran</label>
                     <select name="level" style="width: 100%; padding: 12px 16px; border-radius: var(--radius-md); border: 1px solid var(--gray-200); font-family: inherit; font-size: 14px; outline: none; background: var(--white);">
@@ -279,7 +252,6 @@ if (is_db_connected()) {
                     </select>
                 </div>
 
-                <!-- Catatan / Spesialisasi -->
                 <div style="margin-bottom: 22px;">
                     <label style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px;">
                         Catatan Tambahan <small style="font-weight: 400; color: var(--gray-400);">(opsional)</small>
@@ -294,10 +266,8 @@ if (is_db_connected()) {
             </form>
         </div>
 
-        <!-- KOLOM KANAN: Tab Skill yang Ditawarkan vs Skill yang Diincar -->
         <div style="display: flex; flex-direction: column; gap: 24px;">
-            
-            <!-- 1. Daftar Skill yang BISA Diajarkan (Offer) -->
+
             <div style="background: var(--white); border-radius: var(--radius-xl); padding: 32px; box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
                     <div>
@@ -343,7 +313,6 @@ if (is_db_connected()) {
                 <?php endif; ?>
             </div>
 
-            <!-- 2. Daftar Skill yang INGIN Dipelajari (Want) -->
             <div style="background: var(--white); border-radius: var(--radius-xl); padding: 32px; box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
                     <div>
@@ -393,7 +362,6 @@ if (is_db_connected()) {
 
     </div>
 
-    <!-- SECTION BAWAH: JADWAL KETERSEDIAAN MINGGUAN (Availability) -->
     <div style="background: var(--white); border-radius: var(--radius-xl); padding: 36px; box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200);">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px;">
             <div>
@@ -406,7 +374,6 @@ if (is_db_connected()) {
             </div>
         </div>
 
-        <!-- Form Tambah Jadwal Luang -->
         <form action="my-skills.php" method="POST" style="background: var(--gray-100); padding: 20px; border-radius: var(--radius-lg); margin-bottom: 24px;">
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="add_availability">
@@ -442,7 +409,6 @@ if (is_db_connected()) {
             </div>
         </form>
 
-        <!-- Daftar Slot Waktu yang Sudah Didaftarkan -->
         <div style="display: flex; flex-wrap: wrap; gap: 12px;">
             <?php if (empty($my_availabilities)): ?>
                 <p style="font-size: 13px; color: var(--gray-400); font-style: italic;">

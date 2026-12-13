@@ -1,18 +1,13 @@
 <?php
-// ==============================================================
-// notifications.php
-// pusat notifikasi in-app mahasiswa (proposal masuk, status barter, review, dll)
-// ==============================================================
 
 $page_title = "Pusat Notifikasi";
 require_once __DIR__ . '/includes/header.php';
 
-require_login(); // satpam halaman: wajib login bro
+require_login();
 
 $user = current_user();
 $user_id = (int)$user['id'];
 
-// Aksi tandai semua sudah dibaca
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'mark_all_read') {
     verify_csrf();
     if (is_db_connected()) {
@@ -23,7 +18,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     exit;
 }
 
-// Aksi klik satu notifikasi untuk buka link & tandai read
 if (isset($_GET['open'])) {
     $notif_id = (int)$_GET['open'];
     if (is_db_connected()) {
@@ -42,7 +36,6 @@ if (isset($_GET['open'])) {
     }
 }
 
-// Ambil daftar notifikasi user
 $notifications = [];
 if (is_db_connected()) {
     $stmt = $conn->prepare("SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 50");
@@ -60,7 +53,6 @@ if (is_db_connected()) {
 
 <div class="container" style="padding: 40px 16px 80px; max-width: 800px;">
 
-    <!-- HEADER TITLE & TOMBOL MARK ALL READ -->
     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 28px; gap: 16px; flex-wrap: wrap;">
         <div>
             <span class="badge-tag" style="background: var(--blue-100); color: var(--blue-600); margin-bottom: 8px; display: inline-flex; align-items: center; gap: 6px;">
@@ -85,7 +77,6 @@ if (is_db_connected()) {
         <?php endif; ?>
     </div>
 
-    <!-- LIST NOTIFIKASI -->
     <div style="background: var(--white); border-radius: var(--radius-xl); border: 1px solid var(--gray-200); box-shadow: var(--shadow-sm); overflow: hidden;">
         <?php if (empty($notifications)): ?>
             <div style="text-align: center; padding: 60px 20px; color: var(--gray-400);">
@@ -102,18 +93,16 @@ if (is_db_connected()) {
             </div>
         <?php else: ?>
             <div style="display: flex; flex-direction: column;">
-                <?php foreach ($notifications as $n): 
+                <?php foreach ($notifications as $n):
                     $is_unread = ((int)$n['is_read'] === 0);
                     $target_link = "notifications.php?open=" . (int)$n['id'];
                 ?>
                     <a href="<?= e($target_link) ?>" style="display: flex; align-items: flex-start; gap: 16px; padding: 20px 24px; border-bottom: 1px solid var(--gray-100); text-decoration: none; background: <?= $is_unread ? '#f0f9ff' : 'var(--white)' ?>; transition: 0.15s ease;">
-                        
-                        <!-- Icon Notif -->
+
                         <div style="width: 40px; height: 40px; border-radius: 50%; background: <?= $is_unread ? 'var(--blue-500)' : 'var(--gray-200)' ?>; color: <?= $is_unread ? 'var(--white)' : 'var(--gray-600)' ?>; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                             <?= $is_unread ? icon('bell', '', '18px') : icon('mail', '', '18px') ?>
                         </div>
 
-                        <!-- Konten Pesan -->
                         <div style="flex: 1;">
                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
                                 <strong style="font-size: 14px; color: var(--ink);">

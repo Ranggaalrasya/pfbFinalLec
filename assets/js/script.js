@@ -1,12 +1,5 @@
-// ==============================================================
-// assets/js/script.js
-// script javascript interaktif buat animasi, menu mobile & accordion FAQ
-// ==============================================================
-
 document.addEventListener('DOMContentLoaded', () => {
-    // ----------------------------------------------------------
-    // 1. Menu Mobile Hamburger Toggle
-    // ----------------------------------------------------------
+
     const mobileToggle = document.querySelector('.mobile-toggle');
     const navLinks = document.querySelector('.nav-links');
 
@@ -19,9 +12,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ----------------------------------------------------------
-    // 2. FAQ Accordion (buka satu, tutup yang lain)
-    // ----------------------------------------------------------
     const faqItems = document.querySelectorAll('.faq-item');
 
     faqItems.forEach(item => {
@@ -29,23 +19,18 @@ document.addEventListener('DOMContentLoaded', () => {
         if (questionBtn) {
             questionBtn.addEventListener('click', () => {
                 const isActive = item.classList.contains('active');
-                
-                // tutup semua faq lain yang kebuka
+
                 faqItems.forEach(other => {
                     if (other !== item) {
                         other.classList.remove('active');
                     }
                 });
 
-                // toggle item yang lagi diklik
                 item.classList.toggle('active', !isActive);
             });
         }
     });
 
-    // ----------------------------------------------------------
-    // 3. Animasi Chip Barter di Hero (berganti pasangan skill tiap 3 detik)
-    // ----------------------------------------------------------
     const swapChip = document.getElementById('hero-swap-text');
     if (swapChip) {
         const swapPairs = [
@@ -61,7 +46,7 @@ document.addEventListener('DOMContentLoaded', () => {
             pairIndex = (pairIndex + 1) % swapPairs.length;
             swapChip.style.opacity = '0';
             swapChip.style.transform = 'translateY(6px)';
-            
+
             setTimeout(() => {
                 swapChip.textContent = swapPairs[pairIndex];
                 swapChip.style.opacity = '1';
@@ -70,9 +55,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 3000);
     }
 
-    // ----------------------------------------------------------
-    // 4. Auto-Dismiss Toast Flash Message
-    // ----------------------------------------------------------
     const toasts = document.querySelectorAll('.toast');
     toasts.forEach(toast => {
         setTimeout(() => {
@@ -83,9 +65,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 4000);
     });
 
-    // ----------------------------------------------------------
-    // 5. Filter Kategori di Beranda (Skill Paling Dicari)
-    // ----------------------------------------------------------
     const filterPills = document.querySelectorAll('.filter-pill');
     const skillCards = document.querySelectorAll('.skill-card');
 
@@ -107,10 +86,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 
-
-// ----------------------------------------------------------
-// 6. Scroll Progress Bar, Navbar Glassmorphism & Back-to-Top
-// ----------------------------------------------------------
 document.addEventListener('DOMContentLoaded', () => {
     const progressBar = document.getElementById('scroll-progress');
     const navbar = document.querySelector('.navbar');
@@ -141,9 +116,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ----------------------------------------------------------
-    // 7. Smooth Scroll-Reveal via IntersectionObserver (Below-the-fold)
-    // ----------------------------------------------------------
     if ('IntersectionObserver' in window) {
         const revealTargets = document.querySelectorAll('.skill-card, .bento-card, .sdg-slot-item, .faq-item, .stat-card');
         const observer = new IntersectionObserver((entries, obs) => {
@@ -165,9 +137,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ----------------------------------------------------------
-    // 8. Password Show/Hide Toggle
-    // ----------------------------------------------------------
     document.querySelectorAll('[data-toggle-password]').forEach(btn => {
         btn.addEventListener('click', () => {
             const targetId = btn.getAttribute('data-toggle-password');
@@ -180,9 +149,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // ----------------------------------------------------------
-    // 9. Live Password Strength Meter (Register Page)
-    // ----------------------------------------------------------
     const regPassword = document.getElementById('reg-password');
     const strengthBars = document.querySelectorAll('#pw-strength-meter .pw-strength-bar');
     const strengthLabel = document.getElementById('pw-strength-label');
@@ -214,9 +180,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ----------------------------------------------------------
-    // 10. Quick-Fill Demo Credentials (Login Page)
-    // ----------------------------------------------------------
     document.querySelectorAll('.demo-fill-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             const idInput = document.querySelector('input[name="identifier"]');
@@ -229,9 +192,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // ----------------------------------------------------------
-    // 11. Keyboard Shortcut "/" untuk Fokus Kolom Cari di Discover
-    // ----------------------------------------------------------
     const discoverSearch = document.querySelector('input[name="q"]');
     if (discoverSearch) {
         document.addEventListener('keydown', (e) => {

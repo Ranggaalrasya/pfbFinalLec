@@ -1,22 +1,15 @@
 <?php
-// ==============================================================
-// exchanges.php
-// pusat manajemen pertukaran skill: Permintaan Masuk, Terkirim, Aktif, dan Riwayat
-// ==============================================================
 
 $page_title = "Daftar Pertukaran Skill";
 require_once __DIR__ . '/includes/header.php';
 
-require_login(); // satpam halaman: wajib login
+require_login();
 
 $user = current_user();
 $user_id = (int)$user['id'];
 
-$tab = $_GET['tab'] ?? 'active'; // 'incoming', 'sent', 'active', 'history'
+$tab = $_GET['tab'] ?? 'active';
 
-// --------------------------------------------------------------
-// AKSI FORM CEPAT: TERIMA, TOLAK, BATALKAN
-// --------------------------------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
 
@@ -24,16 +17,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $exchange_id = (int)($_POST['exchange_id'] ?? 0);
 
     if ($exchange_id > 0 && is_db_connected()) {
-        
-        // 1. TERIMA REQUEST (Hanya receiver yang bisa)
+
         if ($action === 'accept') {
             $stmt = $conn->prepare("UPDATE exchanges SET status = 'accepted' WHERE id = ? AND receiver_id = ? AND status = 'pending'");
             if ($stmt) {
                 $stmt->bind_param("ii", $exchange_id, $user_id);
                 if ($stmt->execute() && $stmt->affected_rows > 0) {
                     set_flash('success', 'Permintaan pertukaran skill berhasil diterima! Silakan hubungi partner untuk koordinasi sesi.');
-                    
-                    // Ambil requester_id buat kirim notifikasi
+
                     $q_req = $conn->query("SELECT requester_id FROM exchanges WHERE id = $exchange_id");
                     if ($q_req && $r_row = $q_req->fetch_assoc()) {
                         add_notification((int)$r_row['requester_id'], $user['name'] . " telah MENERIMA request pertukaran skill-mu! Cek jadwalnya.", "exchange-detail.php?id=" . $exchange_id);
@@ -45,11 +36,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
 
-        // 2. TOLAK REQUEST (Hanya receiver yang bisa)
         if ($action === 'reject') {
             $reason = trim($_POST['reject_reason'] ?? 'Jadwal belum cocok');
-            
-            // Cek apakah request tipe poin buat refund 15 poin
+
             $q_ex = $conn->query("SELECT requester_id, type, points_cost FROM exchanges WHERE id = $exchange_id AND receiver_id = $user_id AND status = 'pending'");
             if ($q_ex && $ex_row = $q_ex->fetch_assoc()) {
                 $req_id = (int)$ex_row['requester_id'];
@@ -60,7 +49,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $stmt->execute();
                     $stmt->close();
 
-                    // kembalikan poin jika ditolak
                     if ($ex_row['type'] === 'points' && (int)$ex_row['points_cost'] > 0) {
                         add_points($req_id, 15, 'points_refund', 'Pengembalian 15 poin karena request ditolak partner', $exchange_id);
                     }
@@ -73,7 +61,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
 
-        // 3. BATALKAN REQUEST (Requester membatalkan yang pending)
         if ($action === 'cancel') {
             $q_ex = $conn->query("SELECT receiver_id, type, points_cost FROM exchanges WHERE id = $exchange_id AND requester_id = $user_id AND status = 'pending'");
             if ($q_ex && $ex_row = $q_ex->fetch_assoc()) {
@@ -83,7 +70,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $stmt->execute();
                     $stmt->close();
 
-                    // kembalikan poin jika dibatalkan
                     if ($ex_row['type'] === 'points') {
                         add_points($user_id, 15, 'points_refund', 'Pengembalian 15 poin pembatalan request', $exchange_id);
                     }
@@ -97,13 +83,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// --------------------------------------------------------------
-// QUERY AMBIL DATA SESUAI TAB YANG DIBUKA
-// --------------------------------------------------------------
 $list = [];
 if (is_db_connected()) {
     $base_sql = "
-        SELECT 
+        SELECT
             e.*,
             u_req.name AS requester_name, u_req.photo AS requester_photo, u_req.major AS requester_major, u_req.whatsapp AS requester_wa,
             u_rec.name AS receiver_name, u_rec.photo AS receiver_photo, u_rec.major AS receiver_major, u_rec.whatsapp AS receiver_wa,
@@ -123,7 +106,7 @@ if (is_db_connected()) {
         $base_sql .= " WHERE e.requester_id = $user_id AND e.status = 'pending' ORDER BY e.created_at DESC";
     } elseif ($tab === 'active') {
         $base_sql .= " WHERE (e.requester_id = $user_id OR e.receiver_id = $user_id) AND e.status = 'accepted' ORDER BY e.scheduled_at ASC";
-    } else { // 'history'
+    } else {
         $base_sql .= " WHERE (e.requester_id = $user_id OR e.receiver_id = $user_id) AND e.status IN ('completed', 'rejected', 'cancelled') ORDER BY e.updated_at DESC";
     }
 
@@ -135,7 +118,6 @@ if (is_db_connected()) {
     }
 }
 
-// Hitung badge counter untuk tab incoming
 $count_incoming = 0;
 if (is_db_connected()) {
     $q_ci = $conn->query("SELECT COUNT(*) AS total FROM exchanges WHERE receiver_id = $user_id AND status = 'pending'");
@@ -145,7 +127,6 @@ if (is_db_connected()) {
 
 <div class="container" style="padding: 40px 16px 80px;">
 
-    <!-- Header Halaman -->
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 32px;">
         <div>
             <h1 style="font-size: 28px; font-weight: 800; color: var(--ink);">Aktivitas Pertukaran Skill</h1>
@@ -156,7 +137,6 @@ if (is_db_connected()) {
         <a href="discover.php" class="btn btn-primary btn-sm">+ Buat Request Baru <span class="btn-arrow">↗</span></a>
     </div>
 
-    <!-- TAB NAVIGASI (4 TAB) -->
     <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 28px; border-bottom: 2px solid var(--gray-200); padding-bottom: 12px;">
         <a href="exchanges.php?tab=active" class="btn <?= ($tab === 'active') ? 'btn-dark' : 'btn-outline' ?> btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
             <?= icon('calendar', '', '14px') ?> Sesi Aktif
@@ -172,7 +152,6 @@ if (is_db_connected()) {
         </a>
     </div>
 
-    <!-- DAFTAR ITEM PERTUKARAN -->
     <?php if (empty($list)): ?>
         <div style="background: var(--white); border-radius: var(--radius-xl); padding: 50px 20px; text-align: center; box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200);">
             <div style="color: var(--gray-400); margin-bottom: 12px; display: flex; justify-content: center;">
@@ -186,7 +165,7 @@ if (is_db_connected()) {
         </div>
     <?php else: ?>
         <div style="display: flex; flex-direction: column; gap: 16px;">
-            <?php foreach ($list as $item): 
+            <?php foreach ($list as $item):
                 $is_requester = ($item['requester_id'] == $user_id);
                 $partner_name = $is_requester ? $item['receiver_name'] : $item['requester_name'];
                 $partner_photo = $is_requester ? $item['receiver_photo'] : $item['requester_photo'];
@@ -194,8 +173,7 @@ if (is_db_connected()) {
                 $partner_wa = $is_requester ? $item['receiver_wa'] : $item['requester_wa'];
             ?>
                 <div style="background: var(--white); border-radius: var(--radius-lg); padding: 24px; box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
-                    
-                    <!-- Kiri: Info Partner & Materi -->
+
                     <div style="display: flex; align-items: center; gap: 16px; flex: 1; min-width: 280px;">
                         <?= render_avatar($partner_photo, $partner_name, 48) ?>
                         <div>
@@ -208,7 +186,7 @@ if (is_db_connected()) {
                                     <?= strtoupper(e($item['mode'])) ?>
                                 </span>
                             </div>
-                            
+
                             <p style="font-size: 13px; color: var(--gray-600); margin-top: 4px;">
                                 Materi Dipelajari: <strong style="color: var(--blue-600);"><?= e($item['req_skill_name']) ?></strong>
                                 <?php if ($item['type'] === 'swap'): ?>
@@ -228,10 +206,8 @@ if (is_db_connected()) {
                         </div>
                     </div>
 
-                    <!-- Kanan: Tombol Aksi Sesuai Status & Tab -->
                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                        
-                        <!-- Aksi Tab Permintaan Masuk: TERIMA / TOLAK -->
+
                         <?php if ($tab === 'incoming'): ?>
                             <form action="exchanges.php" method="POST" style="display: inline;">
                                 <?= csrf_field() ?>
@@ -248,7 +224,6 @@ if (is_db_connected()) {
                             </form>
                         <?php endif; ?>
 
-                        <!-- Aksi Tab Terkirim: BATALKAN -->
                         <?php if ($tab === 'sent' && $item['status'] === 'pending'): ?>
                             <form action="exchanges.php" method="POST" onsubmit="return confirm('Batalkan request ini?');">
                                 <?= csrf_field() ?>
@@ -258,7 +233,6 @@ if (is_db_connected()) {
                             </form>
                         <?php endif; ?>
 
-                        <!-- Aksi Tab Aktif: Chat WhatsApp & Detail Sesi -->
                         <?php if ($item['status'] === 'accepted'): ?>
                             <?php if (!empty($partner_wa)): ?>
                                 <a href="https://wa.me/<?= preg_replace('/[^0-9]/', '', $partner_wa) ?>" target="_blank" class="btn btn-outline btn-sm" style="color: #16a34a; border-color: #86efac; display: inline-flex; align-items: center; gap: 6px;">
@@ -270,14 +244,12 @@ if (is_db_connected()) {
                             </a>
                         <?php endif; ?>
 
-                        <!-- Aksi Tab Riwayat: Tulis Review -->
                         <?php if ($item['status'] === 'completed' && (int)$item['user_reviewed'] === 0): ?>
                             <a href="exchange-detail.php?id=<?= (int)$item['id'] ?>#review" class="btn btn-dark btn-sm" style="background: var(--star); color: var(--ink); display: inline-flex; align-items: center; gap: 6px;">
                                 <?= icon('star', '', '14px') ?> Beri Review
                             </a>
                         <?php endif; ?>
 
-                        <!-- Tombol Detail Umum -->
                         <a href="exchange-detail.php?id=<?= (int)$item['id'] ?>" class="btn btn-outline btn-sm">Detail →</a>
                     </div>
 

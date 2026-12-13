@@ -1,41 +1,34 @@
 <?php
-// ==============================================================
-// points.php
-// dompet & riwayat transaksi poin mahasiswa, koleksi badge & progres tier
-// ==============================================================
 
 $page_title = "Dompet Poin & Badge";
 require_once __DIR__ . '/includes/header.php';
 
-require_login(); // satpam halaman: wajib login bro
+require_login();
 
 $user = current_user();
 $user_id = (int)$user['id'];
 
-// Ambil info poin paling fresh dari database
 $current_points = (int)$user['points'];
 $total_earned = 0;
 $transactions = [];
 $badges = [];
 
 if (is_db_connected()) {
-    // 1. Refresh poin & info user
+
     $u_res = $conn->query("SELECT points FROM users WHERE id = $user_id LIMIT 1");
     if ($u_res && $u_row = $u_res->fetch_assoc()) {
         $current_points = (int)$u_row['points'];
     }
 
-    // 2. Hitung total poin akumulasi yang pernah didapatkan
     $sum_res = $conn->query("SELECT SUM(amount) AS total_in FROM point_transactions WHERE user_id = $user_id AND amount > 0");
     if ($sum_res && $s_row = $sum_res->fetch_assoc()) {
         $total_earned = (int)($s_row['total_in'] ?? $current_points);
     }
 
-    // 3. Ambil daftar badge dan status kepemilikannya
     $b_res = $conn->query("
-        SELECT b.*, ub.earned_at 
-        FROM badges b 
-        LEFT JOIN user_badges ub ON b.id = ub.badge_id AND ub.user_id = $user_id 
+        SELECT b.*, ub.earned_at
+        FROM badges b
+        LEFT JOIN user_badges ub ON b.id = ub.badge_id AND ub.user_id = $user_id
         ORDER BY b.min_points ASC
     ");
     if ($b_res) {
@@ -44,11 +37,10 @@ if (is_db_connected()) {
         }
     }
 
-    // 4. Ambil riwayat transaksi poin
     $stmt_tx = $conn->prepare("
-        SELECT * FROM point_transactions 
-        WHERE user_id = ? 
-        ORDER BY created_at DESC 
+        SELECT * FROM point_transactions
+        WHERE user_id = ?
+        ORDER BY created_at DESC
         LIMIT 50
     ");
     if ($stmt_tx) {
@@ -62,7 +54,6 @@ if (is_db_connected()) {
     }
 }
 
-// Cari badge aktif saat ini dan target badge berikutnya
 $active_badge = null;
 $next_badge = null;
 foreach ($badges as $b) {
@@ -73,7 +64,6 @@ foreach ($badges as $b) {
     }
 }
 
-// Hitung persentase progres ke badge berikutnya
 $progress_pct = 100;
 if ($next_badge) {
     $min_curr = $active_badge ? (int)$active_badge['min_points'] : 0;
@@ -86,7 +76,6 @@ if ($next_badge) {
 
 <div class="container" style="padding: 40px 16px 80px;">
 
-    <!-- HEADER DOMPET -->
     <div style="margin-bottom: 32px;">
         <span class="badge-tag" style="background: var(--blue-100); color: var(--blue-600); margin-bottom: 8px; display: inline-flex; align-items: center; gap: 6px;">
             <?= icon('coins', '', 14) ?> <span>TukarSkill Gamification & Reward</span>
@@ -99,10 +88,8 @@ if ($next_badge) {
         </p>
     </div>
 
-    <!-- 3 BENTO CARDS RINGKASAN POIN -->
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; margin-bottom: 36px;">
-        
-        <!-- KARTU 1: Saldo Poin Sekarang -->
+
         <div style="background: linear-gradient(135deg, var(--blue-600) 0%, #1e40af 100%); border-radius: var(--radius-xl); padding: 28px; color: var(--white); box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.4); position: relative; overflow: hidden;">
             <div style="position: absolute; right: -15px; bottom: -20px; opacity: 0.12; color: #ffffff; user-select: none;">
                 <?= icon('coins', '', 140) ?>
@@ -116,7 +103,6 @@ if ($next_badge) {
             </p>
         </div>
 
-        <!-- KARTU 2: Badge Mahasiswa Saat Ini -->
         <div style="background: var(--white); border-radius: var(--radius-xl); padding: 28px; border: 1px solid var(--gray-200); box-shadow: var(--shadow-sm); display: flex; flex-direction: column; justify-content: space-between;">
             <div>
                 <span style="font-size: 12px; font-weight: 700; color: var(--gray-400); text-transform: uppercase; letter-spacing: 0.5px;">Gelar & Badge Kamu</span>
@@ -135,7 +121,6 @@ if ($next_badge) {
                 </div>
             </div>
 
-            <!-- Progres ke badge selanjutnya -->
             <div style="margin-top: 18px;">
                 <?php if ($next_badge): ?>
                     <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 6px;">
@@ -153,7 +138,6 @@ if ($next_badge) {
             </div>
         </div>
 
-        <!-- KARTU 3: Akumulasi Poin Masuk -->
         <div style="background: var(--white); border-radius: var(--radius-xl); padding: 28px; border: 1px solid var(--gray-200); box-shadow: var(--shadow-sm); display: flex; flex-direction: column; justify-content: space-between;">
             <div>
                 <span style="font-size: 12px; font-weight: 700; color: var(--gray-400); text-transform: uppercase; letter-spacing: 0.5px;">Total Poin Dihasilkan</span>
@@ -171,7 +155,6 @@ if ($next_badge) {
 
     </div>
 
-    <!-- SECTION KOLEKSI SEMUA BADGE -->
     <div style="background: var(--white); border-radius: var(--radius-xl); padding: 32px; border: 1px solid var(--gray-200); box-shadow: var(--shadow-sm); margin-bottom: 36px;">
         <h3 style="font-size: 18px; font-weight: 800; color: var(--ink); margin-bottom: 6px; display: flex; align-items: center; gap: 8px;">
             <?= icon('medal', '', 20) ?> <span>Pohon Gelar & Reputasi Badge</span>
@@ -181,7 +164,7 @@ if ($next_badge) {
         </p>
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
-            <?php foreach ($badges as $bg): 
+            <?php foreach ($badges as $bg):
                 $unlocked = ($bg['earned_at'] !== null) || ($current_points >= (int)$bg['min_points']);
             ?>
                 <div style="border: 2px solid <?= $unlocked ? 'var(--blue-400)' : 'var(--gray-200)' ?>; background: <?= $unlocked ? '#f8fafc' : '#f9fafb' ?>; border-radius: var(--radius-lg); padding: 22px; text-align: center; position: relative; opacity: <?= $unlocked ? '1' : '0.65' ?>;">
@@ -212,10 +195,8 @@ if ($next_badge) {
         </div>
     </div>
 
-    <!-- DUA KOLOM: RIWAYAT TRANSAKSI & CARA MENDAPATKAN POIN -->
     <div style="display: grid; grid-template-columns: 1.6fr 1fr; gap: 28px; align-items: start;">
-        
-        <!-- TABEL RIWAYAT TRANSAKSI POIN -->
+
         <div style="background: var(--white); border-radius: var(--radius-xl); padding: 32px; border: 1px solid var(--gray-200); box-shadow: var(--shadow-sm);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
                 <h3 style="font-size: 18px; font-weight: 800; color: var(--ink); display: flex; align-items: center; gap: 8px;">
@@ -240,7 +221,7 @@ if ($next_badge) {
                             </tr>
                         </thead>
                         <tbody>
-                            <?php foreach ($transactions as $t): 
+                            <?php foreach ($transactions as $t):
                                 $is_pos = (int)$t['amount'] >= 0;
                             ?>
                                 <tr style="border-bottom: 1px solid var(--gray-100);">
@@ -268,9 +249,8 @@ if ($next_badge) {
             <?php endif; ?>
         </div>
 
-        <!-- PANDUAN CARA DAPAT & PENGGUNAAN POIN -->
         <div style="display: flex; flex-direction: column; gap: 24px;">
-            
+
             <div style="background: var(--white); border-radius: var(--radius-xl); padding: 28px; border: 1px solid var(--gray-200); box-shadow: var(--shadow-sm);">
                 <h4 style="font-size: 16px; font-weight: 800; color: var(--ink); margin-bottom: 14px; display: flex; align-items: center; gap: 8px;">
                     <?= icon('coins', '', 18) ?> <span>Cara Mengumpulkan Poin</span>

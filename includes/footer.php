@@ -1,15 +1,10 @@
 <?php
-// ==============================================================
-// includes/footer.php
-// template footer hitam modern & pemanggil script JS di paling bawah
-// ==============================================================
+
 ?>
 
-<!-- Footer Modern Hitam Gelap -->
 <footer class="footer">
     <div class="container">
-        
-        <!-- Showcase Komitmen SDG: Plain border-radius container (Sesuai Referensi Pengguna) -->
+
         <div class="footer-sdg-showcase" style="margin-bottom: 48px; padding-bottom: 44px; border-bottom: 1px solid rgba(255, 255, 255, 0.12);">
             <div class="sdg-showcase-header" style="text-align: center; max-width: 680px; margin: 0 auto 26px;">
                 <span class="sdg-subheading" style="display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; color: #38bdf8; margin-bottom: 8px;">Platform Inklusif Mahasiswa Indonesia</span>
@@ -17,7 +12,6 @@
                 <p class="sdg-caption" style="font-size: 13px; color: #94a3b8; line-height: 1.6; margin: 0;">TukarSkill dibangun di atas prinsip pemerataan akses pendidikan, menghapus batasan biaya les privat antar mahasiswa.</p>
             </div>
 
-            <!-- Plain border-radius container dengan grid info kotak (Clean White Box persis referensi) -->
             <div class="sdg-plain-container" style="background: #ffffff; border-radius: 18px; padding: 22px 24px; gap: 14px; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28); border: 1px solid #e2e8f0;">
                 <div class="sdg-slot-item" style="display: flex; flex-direction: column; align-items: center; text-align: center; padding: 10px 6px; border-radius: 12px; transition: transform 0.2s ease;">
                     <div class="sdg-slot-icon" style="color: #2563eb; margin-bottom: 8px; display: flex; align-items: center; justify-content: center; height: 36px;"><?= icon('graduation-cap', '', 26) ?></div>
@@ -53,15 +47,14 @@
         </div>
 
         <div class="footer-grid">
-            <!-- Kolom Brand & Tagline -->
+
             <div class="footer-brand">
                 <a href="index.php" class="brand-logo" style="color: #ffffff; margin-bottom: 14px; display: inline-flex; align-items: center; gap: 10px; text-decoration: none;">
                     <div class="logo-icon"><?= brand_logo_svg(38) ?></div>
                     <span style="color: #ffffff !important; font-weight: 800; font-size: 20px; letter-spacing: -0.5px;">Tukar<strong style="color: #60a5fa !important;">Skill</strong></span>
                 </a>
                 <p style="color: #94a3b8; font-size: 13px; line-height: 1.6; margin: 0 0 16px;">Platform pertukaran kemampuan antar mahasiswa pertama di Indonesia. Saling mengajar, saling belajar, tanpa biaya kursus.</p>
-                
-                <!-- Kotak Info Ringkas SDG (Plain Border-Radius Container) -->
+
                 <div class="footer-sdg-compact-box" style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; max-width: 320px;">
                     <div class="compact-box-icon" style="width: 34px; height: 34px; border-radius: 8px; background: rgba(56, 189, 248, 0.12); color: #38bdf8; display: flex; align-items: center; justify-content: center; flex-shrink: 0;"><?= icon('award', '', 18) ?></div>
                     <div>
@@ -71,7 +64,6 @@
                 </div>
             </div>
 
-            <!-- Kolom Navigasi Cepat -->
             <div class="footer-col">
                 <h4>Navigasi</h4>
                 <ul>
@@ -82,7 +74,6 @@
                 </ul>
             </div>
 
-            <!-- Kolom Kategori Terpopuler -->
             <div class="footer-col">
                 <h4>Kategori Utama</h4>
                 <ul>
@@ -93,7 +84,6 @@
                 </ul>
             </div>
 
-            <!-- Kolom Tim Pengembang (Kelompok 3 PFB) -->
             <div class="footer-col">
                 <h4>Kelompok 3 — PFB</h4>
                 <p style="font-size: 13px; color: var(--gray-400); margin-bottom: 8px;">Dibuat untuk Final Project Mata Kuliah Programming for Business:</p>
@@ -107,7 +97,6 @@
             </div>
         </div>
 
-        <!-- Bagian Hak Cipta Paling Bawah -->
         <div class="footer-bottom">
             <div>
                 © <?= date('Y') ?> <strong>TukarSkill</strong>. All rights reserved. Slogan: <em>Tukar Skill. Dapat Skill.</em>
@@ -119,8 +108,6 @@
     </div>
 </footer>
 
-<!-- Panggil file javascript interaktif kita -->
-<!-- Tombol Floating Kembali ke Atas -->
 <button type="button" id="back-to-top" class="back-to-top" aria-label="Kembali ke atas" title="Kembali ke atas">↑</button>
 
 <script src="assets/js/script.js?v=<?= file_exists(__DIR__ . '/../assets/js/script.js') ? filemtime(__DIR__ . '/../assets/js/script.js') : time() ?>"></script>

@@ -1,21 +1,12 @@
 <?php
-// ==============================================================
-// admin/skills.php
-// kelola master katalog skill mahasiswa TukarSkill
-// tambah skill baru, filter per kategori & hapus skill
-// ==============================================================
 
 $page_title = "Katalog Skill";
 require_once __DIR__ . '/header.php';
 
-// --------------------------------------------------------------
-// PROSES AKSI CRUD SKILL
-// --------------------------------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_db_connected()) {
     verify_csrf();
     $action = $_POST['action'] ?? '';
 
-    // TAMBAH SKILL BARU
     if ($action === 'add') {
         $category_id = (int)($_POST['category_id'] ?? 0);
         $name = trim($_POST['name'] ?? '');
@@ -35,18 +26,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_db_connected()) {
         }
     }
 
-    // HAPUS SKILL
     elseif ($action === 'delete') {
         $skill_id = (int)($_POST['skill_id'] ?? 0);
         if ($skill_id > 0) {
-            // Cek apakah skill ini sedang digunakan dalam transaksi pertukaran
+
             $chk = $conn->query("SELECT COUNT(*) AS total FROM exchanges WHERE requested_skill_id = $skill_id OR offered_skill_id = $skill_id");
             $row = $chk ? $chk->fetch_assoc() : ['total' => 0];
 
             if ($row['total'] > 0) {
                 set_flash('danger', "Tidak bisa menghapus skill ini karena tercatat di {$row['total']} transaksi pertukaran mahasiswa.");
             } else {
-                // Hapus juga asosiasi di user_skills
+
                 $conn->query("DELETE FROM user_skills WHERE skill_id = $skill_id");
                 $conn->query("DELETE FROM skills WHERE id = $skill_id");
                 set_flash('success', "Skill berhasil dihapus dari katalog.");
@@ -58,9 +48,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_db_connected()) {
     exit;
 }
 
-// --------------------------------------------------------------
-// AMBIL KATEGORI BUAT SELECT & FILTER
-// --------------------------------------------------------------
 $categories = [];
 if (is_db_connected()) {
     $c_res = $conn->query("SELECT id, name, icon FROM categories ORDER BY name ASC");
@@ -69,9 +56,6 @@ if (is_db_connected()) {
     }
 }
 
-// --------------------------------------------------------------
-// QUERY DAFTAR SKILL DENGAN SEARCH & FILTER KATEGORI
-// --------------------------------------------------------------
 $q = trim($_GET['q'] ?? '');
 $cat_filter = (int)($_GET['category'] ?? 0);
 
@@ -97,7 +81,7 @@ if (is_db_connected()) {
 
     $where_sql = implode(" AND ", $where_clauses);
     $sql = "
-        SELECT 
+        SELECT
             s.*,
             c.name AS category_name, c.icon AS category_icon,
             (SELECT COUNT(*) FROM user_skills us WHERE us.skill_id = s.id AND us.type = 'offer') AS offers_count,
@@ -123,7 +107,6 @@ if (is_db_connected()) {
 
 <div style="max-width: 1280px; margin: 0 auto;">
 
-    <!-- HEADER TITLE -->
     <div style="margin-bottom: 28px;">
         <h1 style="font-size: 26px; font-weight: 800; color: #0f172a;">
             Katalog Master Skill (<?= count($skills) ?>)
@@ -133,10 +116,8 @@ if (is_db_connected()) {
         </p>
     </div>
 
-    <!-- DUA KOLOM: FORM TAMBAH SKILL & TABEL KATALOG -->
     <div style="display: grid; grid-template-columns: 360px 1fr; gap: 28px; align-items: start;">
-        
-        <!-- FORM TAMBAH SKILL -->
+
         <div style="background: white; border-radius: 12px; padding: 24px; border: 1px solid #e2e8f0; box-shadow: var(--shadow-sm);">
             <h3 style="font-size: 16px; font-weight: 800; color: #0f172a; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
                 <?= icon('plus', '', '16px') ?> Tambah Skill Baru
@@ -162,7 +143,7 @@ if (is_db_connected()) {
                     <label style="display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 6px;">
                         Nama Skill
                     </label>
-                    <input type="text" name="name" required placeholder="Contoh: Flutter Mobile Dev" 
+                    <input type="text" name="name" required placeholder="Contoh: Flutter Mobile Dev"
                            style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13px; outline: none;">
                 </div>
 
@@ -170,7 +151,7 @@ if (is_db_connected()) {
                     <label style="display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 6px;">
                         Deskripsi Penjelasan
                     </label>
-                    <textarea name="description" rows="3" placeholder="Jelaskan ruang lingkup materi yang dipelajari..." 
+                    <textarea name="description" rows="3" placeholder="Jelaskan ruang lingkup materi yang dipelajari..."
                               style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13px; outline: none; resize: vertical;"></textarea>
                 </div>
 
@@ -180,15 +161,13 @@ if (is_db_connected()) {
             </form>
         </div>
 
-        <!-- DAFTAR KATALOG & FILTER -->
         <div style="display: flex; flex-direction: column; gap: 16px;">
-            
-            <!-- FILTER BAR -->
+
             <div style="background: white; border-radius: 12px; padding: 16px 20px; border: 1px solid #e2e8f0; box-shadow: var(--shadow-sm);">
                 <form action="skills.php" method="GET" style="display: flex; gap: 12px; flex-wrap: wrap;">
-                    
+
                     <div style="flex: 2; min-width: 180px;">
-                        <input type="text" name="q" value="<?= e($q) ?>" placeholder="Cari nama skill..." 
+                        <input type="text" name="q" value="<?= e($q) ?>" placeholder="Cari nama skill..."
                                style="width: 100%; padding: 8px 12px; border-radius: 6px; border: 1px solid #cbd5e1; font-size: 13px; outline: none;">
                     </div>
 
@@ -212,7 +191,6 @@ if (is_db_connected()) {
                 </form>
             </div>
 
-            <!-- TABEL LIST SKILL -->
             <div style="background: white; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: var(--shadow-sm); overflow: hidden;">
                 <div style="overflow-x: auto;">
                     <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">

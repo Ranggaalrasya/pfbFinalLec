@@ -1,8 +1,4 @@
 <?php
-// ==============================================================
-// user.php
-// halaman profil publik mahasiswa (bisa dilihat guest & user lain)
-// ==============================================================
 
 require_once __DIR__ . '/includes/header.php';
 
@@ -33,7 +29,6 @@ if (!$target_user) {
 
 $page_title = "Profil " . $target_user['name'];
 
-// Ambil rating rata-rata & jumlah review
 $avg_rating = 5.0;
 $review_count = 0;
 if (is_db_connected()) {
@@ -46,14 +41,13 @@ if (is_db_connected()) {
     }
 }
 
-// Ambil badge yang dimiliki mahasiswa ini
 $badges = [];
 if (is_db_connected()) {
     $q_b = $conn->query("
-        SELECT b.name, b.icon, b.description 
-        FROM user_badges ub 
-        JOIN badges b ON ub.badge_id = b.id 
-        WHERE ub.user_id = $target_id 
+        SELECT b.name, b.icon, b.description
+        FROM user_badges ub
+        JOIN badges b ON ub.badge_id = b.id
+        WHERE ub.user_id = $target_id
         ORDER BY b.min_points DESC
     ");
     if ($q_b) {
@@ -63,9 +57,8 @@ if (is_db_connected()) {
     }
 }
 
-// Ambil daftar skill yang BISA diajarkan (offer)
 $offers = [];
-// Ambil daftar skill yang INGIN dipelajari (want)
+
 $wants = [];
 if (is_db_connected()) {
     $q_skills = $conn->query("
@@ -87,7 +80,6 @@ if (is_db_connected()) {
     }
 }
 
-// Ambil jadwal luang availability
 $availabilities = [];
 if (is_db_connected()) {
     $q_av = $conn->query("SELECT * FROM availabilities WHERE user_id = $target_id ORDER BY FIELD(day, 'senin','selasa','rabu','kamis','jumat','sabtu','minggu'), start_time ASC");
@@ -98,7 +90,6 @@ if (is_db_connected()) {
     }
 }
 
-// Ambil review dari mahasiswa lain
 $reviews = [];
 if (is_db_connected()) {
     $q_revs = $conn->query("
@@ -121,14 +112,11 @@ $is_self = is_logged_in() && ($target_id === (int)$_SESSION['user_id']);
 
 <div class="container" style="padding: 40px 16px 80px;">
 
-    <!-- Card Profil Header Atas -->
     <div style="background: var(--white); border-radius: var(--radius-xl); padding: 36px; box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200); margin-bottom: 32px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 24px;">
         <div style="display: flex; align-items: center; gap: 24px; flex-wrap: wrap;">
-            
-            <!-- Avatar Foto dengan render_avatar helper -->
+
             <?= render_avatar($target_user['photo'], $target_user['name'], 90) ?>
 
-            <!-- Biodata Singkat -->
             <div>
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                     <h1 style="font-size: 24px; font-weight: 800; color: var(--ink);"><?= e($target_user['name']) ?></h1>
@@ -143,7 +131,6 @@ $is_self = is_logged_in() && ($target_id === (int)$_SESSION['user_id']);
                     <?= e($target_user['major']) ?> (Angkatan <?= e($target_user['batch_year'] ?? '-') ?>)
                 </p>
 
-                <!-- Rating & Review -->
                 <div style="display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px;">
                     <span style="color: var(--star); display: inline-flex; align-items: center;"><?= icon('star', '', '16px') ?></span>
                     <strong style="color: var(--ink);"><?= number_format($avg_rating, 1) ?></strong>
@@ -153,7 +140,6 @@ $is_self = is_logged_in() && ($target_id === (int)$_SESSION['user_id']);
             </div>
         </div>
 
-        <!-- Tombol Aksi Kanan -->
         <div>
             <?php if ($is_self): ?>
                 <a href="profile.php" class="btn btn-outline" style="display: inline-flex; align-items: center; gap: 8px;">
@@ -167,7 +153,6 @@ $is_self = is_logged_in() && ($target_id === (int)$_SESSION['user_id']);
         </div>
     </div>
 
-    <!-- Bio Mahasiswa -->
     <?php if (!empty($target_user['bio'])): ?>
         <div style="background: var(--white); border-radius: var(--radius-xl); padding: 24px 32px; box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200); margin-bottom: 32px;">
             <h3 style="font-size: 15px; font-weight: 700; color: var(--gray-600); text-transform: uppercase; margin-bottom: 8px;">Tentang Saya</h3>
@@ -177,13 +162,10 @@ $is_self = is_logged_in() && ($target_id === (int)$_SESSION['user_id']);
         </div>
     <?php endif; ?>
 
-    <!-- DUA KOLOM: Keahlian yang Ditawarkan (Kiri) & Jadwal + Ulasan (Kanan) -->
     <div style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 28px; align-items: start;">
-        
-        <!-- KOLOM KIRI: Daftar Skill (Offer & Want) -->
+
         <div style="display: flex; flex-direction: column; gap: 24px;">
-            
-            <!-- 1. Skill yang BISA Diajarkan (Offer) -->
+
             <div style="background: var(--white); border-radius: var(--radius-xl); padding: 32px; box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
                     <h3 style="font-size: 18px; font-weight: 800; color: var(--blue-600); display: flex; align-items: center; gap: 8px;">
@@ -222,7 +204,6 @@ $is_self = is_logged_in() && ($target_id === (int)$_SESSION['user_id']);
                 <?php endif; ?>
             </div>
 
-            <!-- 2. Skill yang INGIN Dipelajari (Want) -->
             <div style="background: var(--white); border-radius: var(--radius-xl); padding: 32px; box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
                     <h3 style="font-size: 18px; font-weight: 800; color: #65a30d; display: flex; align-items: center; gap: 8px;">
@@ -248,7 +229,6 @@ $is_self = is_logged_in() && ($target_id === (int)$_SESSION['user_id']);
                 <?php endif; ?>
             </div>
 
-            <!-- 3. Daftar Review & Testimoni Teman Kampus -->
             <div style="background: var(--white); border-radius: var(--radius-xl); padding: 32px; box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200);">
                 <h3 style="font-size: 18px; font-weight: 800; color: var(--ink); margin-bottom: 20px;">
                     Ulasan & Reputasi (<?= count($reviews) ?>)
@@ -287,7 +267,6 @@ $is_self = is_logged_in() && ($target_id === (int)$_SESSION['user_id']);
 
         </div>
 
-        <!-- KOLOM KANAN: Jadwal Ketersediaan Luang -->
         <div style="background: var(--white); border-radius: var(--radius-xl); padding: 32px; box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200);">
             <h3 style="font-size: 18px; font-weight: 800; color: var(--ink); margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
                 <?= icon('calendar', '', '20px') ?> Jadwal Luang

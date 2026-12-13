@@ -1,14 +1,8 @@
 <?php
-// ==============================================================
-// admin/index.php
-// dashboard utama administrator TukarSkill
-// ringkasan metrik pengguna, transaksi barter, dampak SDG 4 & katalog
-// ==============================================================
 
 $page_title = "Admin Dashboard";
 require_once __DIR__ . '/header.php';
 
-// Inisialisasi variabel statistik
 $stats = [
     'total_users' => 0,
     'total_students' => 0,
@@ -28,9 +22,9 @@ $recent_users = [];
 $recent_exchanges = [];
 
 if (is_db_connected()) {
-    // 1. Hitung total user & role
+
     $u_res = $conn->query("
-        SELECT 
+        SELECT
             COUNT(*) AS total_users,
             SUM(CASE WHEN role IN ('user', 'student') THEN 1 ELSE 0 END) AS total_students,
             SUM(CASE WHEN role = 'admin' THEN 1 ELSE 0 END) AS total_admins,
@@ -44,16 +38,14 @@ if (is_db_connected()) {
         $stats['total_points_circulating'] = (int)$u_row['total_points'];
     }
 
-    // 2. Hitung katalog skill & kategori
     $s_res = $conn->query("SELECT COUNT(*) AS total FROM skills");
     if ($s_res && $s_row = $s_res->fetch_assoc()) $stats['total_skills'] = (int)$s_row['total'];
 
     $c_res = $conn->query("SELECT COUNT(*) AS total FROM categories");
     if ($c_res && $c_row = $c_res->fetch_assoc()) $stats['total_categories'] = (int)$c_row['total'];
 
-    // 3. Hitung status exchanges
     $e_res = $conn->query("
-        SELECT 
+        SELECT
             COUNT(*) AS total,
             SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed,
             SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) AS pending,
@@ -67,22 +59,19 @@ if (is_db_connected()) {
         $stats['accepted_exchanges'] = (int)$e_row['accepted'];
     }
 
-    // 4. Hitung ulasan & rata-rata rating
     $r_res = $conn->query("SELECT COUNT(*) AS total, AVG(rating) AS avg_rate FROM reviews");
     if ($r_res && $r_row = $r_res->fetch_assoc()) {
         $stats['total_reviews'] = (int)$r_row['total'];
         $stats['avg_rating'] = round((float)($r_row['avg_rate'] ?? 0), 1);
     }
 
-    // 5. Ambil 5 user pendaftar terbaru
     $u_latest = $conn->query("SELECT id, name, nim, email, major, role, created_at FROM users ORDER BY created_at DESC LIMIT 5");
     if ($u_latest) {
         while ($row = $u_latest->fetch_assoc()) $recent_users[] = $row;
     }
 
-    // 6. Ambil 5 pertukaran terbaru
     $e_latest = $conn->query("
-        SELECT 
+        SELECT
             e.id, e.status, e.type, e.created_at,
             u_req.name AS req_name, u_rec.name AS rec_name,
             s_req.name AS skill_name
@@ -90,7 +79,7 @@ if (is_db_connected()) {
         JOIN users u_req ON e.requester_id = u_req.id
         JOIN users u_rec ON e.receiver_id = u_rec.id
         JOIN skills s_req ON e.requested_skill_id = s_req.id
-        ORDER BY e.created_at DESC 
+        ORDER BY e.created_at DESC
         LIMIT 5
     ");
     if ($e_latest) {
@@ -98,13 +87,11 @@ if (is_db_connected()) {
     }
 }
 
-// Estimasi dampak SDG 4 (1 sesi barter ~ 2 jam belajar peer-to-peer berkualitas)
 $impact_hours = $stats['completed_exchanges'] * 2;
 ?>
 
 <div style="max-width: 1280px; margin: 0 auto;">
 
-    <!-- HEADER TITLE -->
     <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 28px; flex-wrap: wrap; gap: 16px;">
         <div>
             <h1 style="font-size: 26px; font-weight: 800; color: #0f172a;">
@@ -119,10 +106,8 @@ $impact_hours = $stats['completed_exchanges'] * 2;
         </div>
     </div>
 
-    <!-- 5 BENTO KPI METRICS CARDS -->
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 32px;">
-        
-        <!-- KARTU 1: Total Pengguna -->
+
         <div style="background: white; border-radius: 12px; padding: 20px; border: 1px solid #e2e8f0; box-shadow: var(--shadow-sm);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                 <span style="font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase;">Total Pengguna</span>
@@ -136,7 +121,6 @@ $impact_hours = $stats['completed_exchanges'] * 2;
             </span>
         </div>
 
-        <!-- KARTU 2: Total Barter Selesai -->
         <div style="background: white; border-radius: 12px; padding: 20px; border: 1px solid #e2e8f0; box-shadow: var(--shadow-sm);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                 <span style="font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase;">Barter Selesai</span>
@@ -150,7 +134,6 @@ $impact_hours = $stats['completed_exchanges'] * 2;
             </span>
         </div>
 
-        <!-- KARTU 3: Jam Dampak SDG 4 -->
         <div style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; border-radius: 12px; padding: 20px; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                 <span style="font-size: 12px; font-weight: 700; opacity: 0.9; text-transform: uppercase;">Dampak SDG 4</span>
@@ -164,7 +147,6 @@ $impact_hours = $stats['completed_exchanges'] * 2;
             </span>
         </div>
 
-        <!-- KARTU 4: Katalog Skill -->
         <div style="background: white; border-radius: 12px; padding: 20px; border: 1px solid #e2e8f0; box-shadow: var(--shadow-sm);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                 <span style="font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase;">Katalog Skill</span>
@@ -178,7 +160,6 @@ $impact_hours = $stats['completed_exchanges'] * 2;
             </span>
         </div>
 
-        <!-- KARTU 5: Total Poin Beredar -->
         <div style="background: white; border-radius: 12px; padding: 20px; border: 1px solid #e2e8f0; box-shadow: var(--shadow-sm);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                 <span style="font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase;">Poin Beredar</span>
@@ -194,10 +175,8 @@ $impact_hours = $stats['completed_exchanges'] * 2;
 
     </div>
 
-    <!-- DUA TABEL: PENDAFTAR TERBARU & TRANSAKSI BARTER TERBARU -->
     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start;">
-        
-        <!-- TABEL 1: PENGGUNA TERBARU -->
+
         <div style="background: white; border-radius: 12px; padding: 24px; border: 1px solid #e2e8f0; box-shadow: var(--shadow-sm);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
                 <h3 style="font-size: 16px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px;">
@@ -243,7 +222,6 @@ $impact_hours = $stats['completed_exchanges'] * 2;
             <?php endif; ?>
         </div>
 
-        <!-- TABEL 2: PERTUKARAN TERBARU -->
         <div style="background: white; border-radius: 12px; padding: 24px; border: 1px solid #e2e8f0; box-shadow: var(--shadow-sm);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
                 <h3 style="font-size: 16px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px;">
@@ -265,7 +243,7 @@ $impact_hours = $stats['completed_exchanges'] * 2;
                             </tr>
                         </thead>
                         <tbody>
-                            <?php foreach ($recent_exchanges as $ex): 
+                            <?php foreach ($recent_exchanges as $ex):
                                 $status_badge = [
                                     'pending' => ['bg' => '#fef3c7', 'color' => '#b45309', 'label' => 'Pending'],
                                     'accepted' => ['bg' => '#dbeafe', 'color' => '#1d4ed8', 'label' => 'Accepted'],

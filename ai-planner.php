@@ -1,18 +1,12 @@
 <?php
-// ==============================================================
-// ai-planner.php
-// asisten AI cerdas untuk merancang kurikulum belajar & silabus sesi barter
-// otomatis menghasilkan rundown menit-per-menit, mini-project, & evaluasi SDG 4
-// ==============================================================
 
 $page_title = "AI Study & Exchange Planner ✨";
 require_once __DIR__ . '/includes/header.php';
 
-require_login(); // satpam: wajib login
+require_login();
 
 $user = current_user();
 
-// Ambil semua daftar skill dari database untuk pilihan dropdown
 $skills = [];
 if (is_db_connected()) {
     $res = $conn->query("SELECT s.id, s.name, c.name AS cat_name, c.icon AS cat_icon FROM skills s JOIN categories c ON s.category_id = c.id ORDER BY c.name ASC, s.name ASC");
@@ -21,21 +15,16 @@ if (is_db_connected()) {
     }
 }
 
-// Tangkap input dari form planner
 $selected_skill = trim($_POST['skill_name'] ?? ($_GET['skill'] ?? ''));
-$level = $_POST['level'] ?? 'beginner'; // beginner | intermediate | advanced
-$session_count = (int)($_POST['session_count'] ?? 1); // 1 | 2 | 4 sesi
-$learning_goal = trim($_POST['learning_goal'] ?? 'portfolio'); // portfolio | exam | career | fundamentals
+$level = $_POST['level'] ?? 'beginner';
+$session_count = (int)($_POST['session_count'] ?? 1);
+$learning_goal = trim($_POST['learning_goal'] ?? 'portfolio');
 
 $generated_plan = null;
 
-// Kalo form di-submit, kita jalankan AI generator
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($selected_skill)) {
     verify_csrf();
 
-    // --------------------------------------------------------------
-    // MESIN AI PEDAGOGIS TUKARSKILL (CERDAS, TERSTRUKTUR & TANGGUH OFFLINE)
-    // --------------------------------------------------------------
     $level_labels = [
         'beginner' => 'Tingkat Pemula (Mulai dari Nol)',
         'intermediate' => 'Tingkat Menengah (Sudah Paham Dasar)',
@@ -49,7 +38,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($selected_skill)) {
         'fundamentals' => 'Penguasaan Konsep Inti & Best Practices'
     ];
 
-    // Struktur silabus sesi berdasarkan jumlah sesi
     $sessions_breakdown = [];
 
     if ($session_count === 1) {
@@ -82,7 +70,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($selected_skill)) {
                 'Menit 65 - 90' => 'Evaluasi hasil akhir, feedback dua arah, dan perencanaan roadmap belajar selanjutnya'
             ]
         ];
-    } else { // 4 sesi mini bootcamp
+    } else {
         $sessions_breakdown[] = [
             'sesi' => 'Sesi 1: Fundamentals & Environment Setup (90 Menit)',
             'fokus' => 'Pengenalan syntax/tools, struktur folder, dan pola pikir utama',
@@ -117,14 +105,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($selected_skill)) {
         ];
     }
 
-    // Mini project rekomendasi AI
     $project_ideas = [
         'beginner' => "Mini Showcase: Bikin 1 hasil karya sederhana bertema '$selected_skill' yang bisa langsung dipamerkan di LinkedIn/GitHub.",
         'intermediate' => "Studi Kasus Solusi: Selesaikan 1 problem riil mahasiswa kampus menggunakan pendekatan modern '$selected_skill'.",
         'advanced' => "End-to-End Production: Bikin proyek terintegrasi lengkap dengan dokumentasi rapi dan presentasi singkat 5 menit."
     ];
 
-    // Rubrik Evaluasi Peer-to-Peer
     $rubrics = [
         'Pemahaman Konsep' => 'Mampu menjelaskan kembali alur kerja kepada partner dengan bahasa sendiri tanpa membaca catatan.',
         'Kemandirian Praktik' => 'Dapat menyelesaikan tantangan latihan kecil tanpa harus didikte langkah per langkah.',
@@ -147,7 +133,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($selected_skill)) {
 
 <div class="container" style="padding: 40px 16px 80px;">
 
-    <!-- HEADER FITUR AI -->
     <div style="text-align: center; max-width: 680px; margin: 0 auto 36px;">
         <span class="badge-tag" style="background: linear-gradient(135deg, #dbeafe 0%, #ede9fe 100%); color: #4338ca; border: 1px solid #c7d2fe; margin-bottom: 12px; display: inline-flex; align-items: center; gap: 6px;">
             <?= icon('sparkles', '', '14px') ?> AI Pedagogical Assistant
@@ -160,10 +145,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($selected_skill)) {
         </p>
     </div>
 
-    <!-- DUA KOLOM: FORM GENERATOR & HASIL SILABUS -->
     <div style="display: grid; grid-template-columns: 360px 1fr; gap: 32px; align-items: start;">
-        
-        <!-- KOLOM KIRI: FORM PARAMETER AI -->
+
         <div style="background: var(--white); border-radius: var(--radius-xl); padding: 28px; border: 1px solid var(--gray-200); box-shadow: var(--shadow-sm);">
             <h3 style="font-size: 16px; font-weight: 800; color: var(--ink); margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
                 <?= icon('settings', '', '16px') ?> Parameter Sesi Belajar
@@ -172,7 +155,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($selected_skill)) {
             <form action="ai-planner.php" method="POST">
                 <?= csrf_field() ?>
 
-                <!-- Pilih Skill -->
                 <div style="margin-bottom: 16px;">
                     <label style="display: block; font-size: 12px; font-weight: 700; color: var(--ink); margin-bottom: 6px;">
                         Pilih Skill yang Dipelajari:
@@ -191,7 +173,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($selected_skill)) {
                     </select>
                 </div>
 
-                <!-- Tingkat Kemahiran -->
                 <div style="margin-bottom: 16px;">
                     <label style="display: block; font-size: 12px; font-weight: 700; color: var(--ink); margin-bottom: 6px;">
                         Tingkat Awal Mahasiswa:
@@ -203,7 +184,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($selected_skill)) {
                     </select>
                 </div>
 
-                <!-- Durasi / Jumlah Sesi -->
                 <div style="margin-bottom: 16px;">
                     <label style="display: block; font-size: 12px; font-weight: 700; color: var(--ink); margin-bottom: 6px;">
                         Alokasi Pertemuan:
@@ -215,7 +195,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($selected_skill)) {
                     </select>
                 </div>
 
-                <!-- Target Belajar -->
                 <div style="margin-bottom: 24px;">
                     <label style="display: block; font-size: 12px; font-weight: 700; color: var(--ink); margin-bottom: 6px;">
                         Tujuan Utama yang Dikejar:
@@ -234,7 +213,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($selected_skill)) {
             </form>
         </div>
 
-        <!-- KOLOM KANAN: HASIL SILABUS PEMBELAJARAN -->
         <div>
             <?php if (!$generated_plan): ?>
                 <div style="background: var(--white); border-radius: var(--radius-xl); padding: 48px 32px; border: 1px dashed var(--gray-300); text-align: center; color: var(--gray-400);">
@@ -250,8 +228,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($selected_skill)) {
                 </div>
             <?php else: ?>
                 <div style="background: var(--white); border-radius: var(--radius-xl); padding: 32px; border: 1px solid var(--gray-200); box-shadow: var(--shadow-sm);" id="plan-container">
-                    
-                    <!-- Header Rencana -->
+
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; flex-wrap: wrap; gap: 12px;">
                         <div>
                             <span class="badge-tag" style="background: var(--mint); color: var(--mint-dark); margin-bottom: 8px; display: inline-flex; align-items: center; gap: 4px;">
@@ -264,13 +241,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($selected_skill)) {
                                 <?= e($generated_plan['level_text']) ?> • Target: <?= e($generated_plan['goal_text']) ?>
                             </span>
                         </div>
-                        
+
                         <button onclick="copyPlanToClipboard()" class="btn btn-outline btn-sm" id="copy-btn">
                             Salin Teks Silabus
                         </button>
                     </div>
 
-                    <!-- Breakdown Sesi demi Sesi -->
                     <div style="display: flex; flex-direction: column; gap: 20px; margin-bottom: 32px;">
                         <?php foreach ($generated_plan['sessions'] as $idx => $s): ?>
                             <div style="border: 1px solid var(--gray-200); border-radius: var(--radius-lg); padding: 20px; background: #fafafa;">
@@ -295,7 +271,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($selected_skill)) {
                         <?php endforeach; ?>
                     </div>
 
-                    <!-- Rekomendasi Mini Project -->
                     <div style="background: var(--blue-50); border: 1px solid var(--blue-200); border-radius: var(--radius-lg); padding: 20px; margin-bottom: 24px;">
                         <span style="font-size: 11px; font-weight: 800; color: var(--blue-600); text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px;">
                             <?= icon('lightbulb', '', '14px') ?> Rekomendasi Proyek Praktik Hands-on
@@ -305,7 +280,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($selected_skill)) {
                         </p>
                     </div>
 
-                    <!-- Rubrik Evaluasi Peer -->
                     <div style="margin-bottom: 28px;">
                         <h4 style="font-size: 15px; font-weight: 800; color: var(--ink); margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
                             <?= icon('book-open', '', '16px') ?> Rubrik Evaluasi Pertukaran (Penilaian Akhir)
@@ -324,7 +298,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($selected_skill)) {
                         </div>
                     </div>
 
-                    <!-- Banner Kontribusi SDG 4 -->
                     <div style="padding: 14px 18px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: var(--radius-md); font-size: 12px; color: #15803d; margin-bottom: 24px; display: flex; align-items: flex-start; gap: 10px;">
                         <span style="display: inline-flex; margin-top: 2px;"><?= icon('award', '', '18px') ?></span>
                         <div>
@@ -333,7 +306,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($selected_skill)) {
                         </div>
                     </div>
 
-                    <!-- CTA Gunakan di Request Pertukaran -->
                     <div style="display: flex; gap: 12px; flex-wrap: wrap;">
                         <a href="discover.php?q=<?= urlencode($generated_plan['skill']) ?>" class="btn btn-primary" style="flex: 1; text-align: center;">
                             Cari Partner <?= e($generated_plan['skill']) ?> Sekarang ↗
@@ -351,15 +323,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($selected_skill)) {
 
 </div>
 
-<!-- SCRIPT UNTUK SALIN SILABUS -->
 <script>
 function copyPlanToClipboard() {
     const container = document.getElementById('plan-container');
     if (!container) return;
-    
+
     // Ambil teks bersih dari silabus
     const textToCopy = `=== SILABUS TUKARSKILL AI ===\nSkill: <?= addslashes($generated_plan['skill'] ?? '') ?>\nLevel: <?= addslashes($generated_plan['level_text'] ?? '') ?>\nTarget: <?= addslashes($generated_plan['goal_text'] ?? '') ?>\n\nProyek Rekomendasi:\n<?= addslashes($generated_plan['project'] ?? '') ?>\n\n(Dihasilkan otomatis oleh TukarSkill AI Study Planner)`;
-    
+
     navigator.clipboard.writeText(textToCopy).then(() => {
         const btn = document.getElementById('copy-btn');
         btn.innerText = '✓ Berhasil Disalin!';

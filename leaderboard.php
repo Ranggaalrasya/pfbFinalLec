@@ -1,17 +1,11 @@
 <?php
-// ==============================================================
-// leaderboard.php
-// papan peringkat kontributor mahasiswa terbaik di tukarskill
-// podium 3 besar (emas, perak, perunggu) & tabel ranking lengkap
-// ==============================================================
 
 $page_title = "Leaderboard Mahasiswa";
 require_once __DIR__ . '/includes/header.php';
 
 $current_user_id = is_logged_in() ? (int)current_user()['id'] : 0;
-$tab = $_GET['tab'] ?? 'points'; // tab filter: points | swaps | rating
+$tab = $_GET['tab'] ?? 'points';
 
-// Tentukan query order sesuai filter tab yang dipilih
 $order_by = "u.points DESC, u.rating DESC";
 if ($tab === 'swaps') {
     $order_by = "completed_count DESC, u.points DESC";
@@ -23,9 +17,9 @@ $leaderboard = [];
 $my_rank = null;
 
 if (is_db_connected()) {
-    // Ambil data user mahasiswa dengan penghitungan sesi selesai
+
     $sql = "
-        SELECT 
+        SELECT
             u.id, u.name, u.major, u.points, u.rating, u.photo,
             (SELECT COUNT(*) FROM exchanges e WHERE (e.requester_id = u.id OR e.receiver_id = u.id) AND e.status = 'completed') AS completed_count,
             (SELECT b.name FROM user_badges ub JOIN badges b ON ub.badge_id = b.id WHERE ub.user_id = u.id ORDER BY b.min_points DESC LIMIT 1) AS badge_name,
@@ -50,14 +44,12 @@ if (is_db_connected()) {
     }
 }
 
-// Pisahkan Top 3 buat podium dan sisanya buat tabel list
 $top3 = array_slice($leaderboard, 0, 3);
 $rest = array_slice($leaderboard, 3);
 ?>
 
 <div class="container" style="padding: 40px 16px 80px;">
 
-    <!-- HEADER TITLE & FILTER TABS -->
     <div style="text-align: center; max-width: 640px; margin: 0 auto 40px;">
         <span class="badge-tag" style="background: var(--blue-100); color: var(--blue-600); margin-bottom: 12px; display: inline-flex; align-items: center; gap: 6px;">
             <?= icon('trophy', '', 14) ?> <span>Papan Peringkat Komunitas</span>
@@ -69,7 +61,6 @@ $rest = array_slice($leaderboard, 3);
             Apresiasi tertinggi untuk mahasiswa yang paling aktif berbagi pengetahuan, menginspirasi sesama, dan memajukan pendidikan berkualitas di kampus.
         </p>
 
-        <!-- TABS FILTER -->
         <div style="display: inline-flex; background: var(--gray-100); padding: 4px; border-radius: 999px; margin-top: 20px; gap: 4px;">
             <a href="leaderboard.php?tab=points" style="padding: 8px 18px; border-radius: 999px; font-size: 13px; font-weight: 700; text-decoration: none; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px; <?= ($tab === 'points') ? 'background: var(--white); color: var(--ink); box-shadow: var(--shadow-sm);' : 'color: var(--gray-600);' ?>">
                 <?= icon('coins', '', 13) ?> <span>Poin Terbanyak</span>
@@ -83,7 +74,6 @@ $rest = array_slice($leaderboard, 3);
         </div>
     </div>
 
-    <!-- BANNER POSISI SAYA (KALO LOGIN & ADA DI RANKING) -->
     <?php if ($my_rank): ?>
         <div style="background: linear-gradient(135deg, var(--blue-50) 0%, #e0f2fe 100%); border: 1px solid var(--blue-200); border-radius: var(--radius-lg); padding: 16px 24px; margin-bottom: 36px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
             <div style="display: flex; align-items: center; gap: 14px;">
@@ -101,11 +91,9 @@ $rest = array_slice($leaderboard, 3);
         </div>
     <?php endif; ?>
 
-    <!-- PODIUM 3 BESAR (EMAS, PERAK, PERUNGGU) -->
     <?php if (count($top3) >= 3): ?>
         <div style="display: flex; justify-content: center; align-items: flex-end; gap: 16px; margin-bottom: 48px; flex-wrap: wrap;">
-            
-            <!-- JUARA 2: PERAK -->
+
             <div style="flex: 1; min-width: 200px; max-width: 240px; background: var(--white); border-radius: var(--radius-xl); padding: 24px 20px 28px; text-align: center; border: 2px solid #cbd5e1; box-shadow: var(--shadow-sm); order: 1;">
                 <div style="color: #64748b; margin-bottom: 8px; display: flex; justify-content: center;">
                     <?= icon('medal', '', 28) ?>
@@ -129,7 +117,6 @@ $rest = array_slice($leaderboard, 3);
                 </div>
             </div>
 
-            <!-- JUARA 1: EMAS (PODIUM TENGAH TINGGI) -->
             <div style="flex: 1.1; min-width: 220px; max-width: 270px; background: linear-gradient(180deg, #fffbeb 0%, #ffffff 100%); border-radius: var(--radius-xl); padding: 32px 24px 36px; text-align: center; border: 2px solid #fde047; box-shadow: 0 12px 30px -10px rgba(234, 179, 8, 0.35); order: 2; transform: translateY(-12px);">
                 <div style="color: #ca8a04; margin-bottom: 8px; display: flex; justify-content: center;">
                     <?= icon('trophy', '', 36) ?>
@@ -153,7 +140,6 @@ $rest = array_slice($leaderboard, 3);
                 </div>
             </div>
 
-            <!-- JUARA 3: PERUNGGU -->
             <div style="flex: 1; min-width: 200px; max-width: 240px; background: var(--white); border-radius: var(--radius-xl); padding: 24px 20px 28px; text-align: center; border: 2px solid #fed7aa; box-shadow: var(--shadow-sm); order: 3;">
                 <div style="color: #b45309; margin-bottom: 8px; display: flex; justify-content: center;">
                     <?= icon('award', '', 28) ?>
@@ -180,7 +166,6 @@ $rest = array_slice($leaderboard, 3);
         </div>
     <?php endif; ?>
 
-    <!-- TABEL LENGKAP RANKING 4 DAN SETERUSNYA -->
     <div style="background: var(--white); border-radius: var(--radius-xl); padding: 32px; border: 1px solid var(--gray-200); box-shadow: var(--shadow-sm);">
         <h3 style="font-size: 18px; font-weight: 800; color: var(--ink); margin-bottom: 20px;">
             Daftar Peringkat Mahasiswa
@@ -205,7 +190,7 @@ $rest = array_slice($leaderboard, 3);
                         </tr>
                     </thead>
                     <tbody>
-                        <?php foreach ($leaderboard as $row): 
+                        <?php foreach ($leaderboard as $row):
                             $is_me = ($row['id'] == $current_user_id);
                         ?>
                             <tr style="border-bottom: 1px solid var(--gray-100); background: <?= $is_me ? '#eff6ff' : 'transparent' ?>;">

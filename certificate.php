@@ -1,15 +1,10 @@
 <?php
-// ==============================================================
-// certificate.php
-// sertifikat resmi bukti pertukaran skill & kontribusi SDG 4
-// bisa dicetak atau diunduh sebagai PDF oleh kedua mahasiswa
-// ==============================================================
 
 require_once __DIR__ . '/config/db.php';
 require_once __DIR__ . '/includes/functions.php';
 require_once __DIR__ . '/includes/auth.php';
 
-require_login(); // satpam halaman: cuma user login yang boleh akses
+require_login();
 
 $user = current_user();
 $user_id = (int)$user['id'];
@@ -21,11 +16,10 @@ if ($exchange_id <= 0) {
     exit;
 }
 
-// ambil data pertukaran dari database
 $exchange = null;
 if (is_db_connected()) {
     $stmt = $conn->prepare("
-        SELECT 
+        SELECT
             e.*,
             u_req.name AS req_name, u_req.nim AS req_nim, u_req.major AS req_major, u_req.photo AS req_photo,
             u_rec.name AS rec_name, u_rec.nim AS rec_nim, u_rec.major AS rec_major, u_rec.photo AS rec_photo,
@@ -54,21 +48,18 @@ if (!$exchange) {
     exit;
 }
 
-// pastikan user yang buka adalah salah satu partisipan atau admin
 if ($user['role'] !== 'admin' && (int)$exchange['requester_id'] !== $user_id && (int)$exchange['receiver_id'] !== $user_id) {
     set_flash('danger', 'Kamu tidak memiliki izin untuk melihat sertifikat pertukaran ini.');
     header('Location: exchanges.php');
     exit;
 }
 
-// cuma sesi completed yang berhak dapet sertifikat
 if ($exchange['status'] !== 'completed') {
     set_flash('info', 'Sertifikat baru dapat diunduh setelah sesi pertukaran selesai dan diverifikasi kedua pihak.');
     header('Location: exchange-detail.php?id=' . $exchange_id);
     exit;
 }
 
-// bikin nomor seri sertifikat & kode hash verifikasi unik
 $cert_number = 'TS-SDG4-' . date('Y', strtotime($exchange['completed_at'] ?? $exchange['created_at'])) . '-' . str_pad($exchange_id, 5, '0', STR_PAD_LEFT);
 $verify_hash = strtoupper(substr(hash('sha256', $cert_number . '|' . $exchange['requester_id'] . '|' . $exchange['receiver_id'] . '|TUKARSKILL_SALT'), 0, 16));
 ?>
@@ -80,7 +71,7 @@ $verify_hash = strtoupper(substr(hash('sha256', $cert_number . '|' . $exchange['
     <title>Sertifikat Barter Skill — <?= e($cert_number) ?></title>
     <link rel="stylesheet" href="assets/css/style.css">
     <style>
-        /* Gaya khusus print & tampilan sertifikat */
+
         body {
             background: #f1f5f9;
             color: #0f172a;
@@ -111,7 +102,6 @@ $verify_hash = strtoupper(substr(hash('sha256', $cert_number . '|' . $exchange['
             border: 1px solid #e2e8f0;
         }
 
-        /* Border dekoratif formal sertifikat */
         .cert-inner-frame {
             border: 2px solid #cbd5e1;
             border-radius: 12px;
@@ -219,7 +209,6 @@ $verify_hash = strtoupper(substr(hash('sha256', $cert_number . '|' . $exchange['
 </head>
 <body>
 
-    <!-- Tombol Aksi di Layar Komputer (Disembunyikan saat Print) -->
     <div class="cert-actions">
         <a href="exchange-detail.php?id=<?= $exchange_id ?>" class="btn btn-outline btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
             <?= icon('arrow-left', '', '14px') ?> Kembali ke Rincian Sesi
@@ -231,17 +220,14 @@ $verify_hash = strtoupper(substr(hash('sha256', $cert_number . '|' . $exchange['
         </div>
     </div>
 
-    <!-- Lembar Fisik Sertifikat -->
     <div class="cert-paper">
         <div class="cert-inner-frame">
-            
-            <!-- Watermark Lambang TukarSkill di Latar Belakang -->
+
             <svg class="cert-watermark" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M10 20.5V17.5C10 14.4624 12.4624 12 15.5 12H28.5M24 7.5L29 12L24 16.5M30 19.5V22.5C30 25.5376 27.5376 28 24.5 28H11.5M16 23.5L11 28L16 32.5" stroke-linecap="round" stroke-linejoin="round"/>
                 <path d="M20 15.5L21.35 18.65L24.5 20L21.35 21.35L20 24.5L18.65 21.35L15.5 20L18.65 18.65L20 15.5Z"/>
             </svg>
 
-            <!-- KOP ATAS: Brand TukarSkill & SDG 4 -->
             <div class="cert-header">
                 <div style="display: flex; align-items: center; gap: 12px;">
                     <div style="display: flex; align-items: center; justify-content: center; filter: drop-shadow(0 4px 10px rgba(37, 99, 235, 0.22));">
@@ -266,7 +252,6 @@ $verify_hash = strtoupper(substr(hash('sha256', $cert_number . '|' . $exchange['
                 </div>
             </div>
 
-            <!-- JUDUL RESMI SERTIFIKAT -->
             <div class="cert-title-group">
                 <span class="cert-subtitle">Certificate of Peer-to-Peer Learning</span>
                 <h1 class="cert-main-title">Sertifikat Bukti Pertukaran Skill</h1>
@@ -275,15 +260,12 @@ $verify_hash = strtoupper(substr(hash('sha256', $cert_number . '|' . $exchange['
                 </p>
             </div>
 
-            <!-- NARASI PENGESAHAN -->
             <p style="text-align: center; font-size: 14px; color: #334155; line-height: 1.7; max-width: 740px; margin: 0 auto 28px;">
                 Diberikan sebagai bukti resmi pengakuan bahwa kedua mahasiswa di bawah ini telah berhasil menyelesaikan sesi pembelajaran kolaboratif dua arah (peer-to-peer exchange), saling mentransfer ilmu secara beretika, dan berkontribusi langsung pada pencapaian <strong>SDG 4 — Pendidikan Berkualitas</strong>.
             </p>
 
-            <!-- KARTU DUA PARTISIPAN MAHASISWA -->
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 28px;">
-                
-                <!-- Mahasiswa A (Requester) -->
+
                 <div class="participant-card">
                     <span style="font-size: 10px; font-weight: 800; color: #2563eb; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 4px;">
                         Partisipan 1 (Pengaju)
@@ -301,7 +283,6 @@ $verify_hash = strtoupper(substr(hash('sha256', $cert_number . '|' . $exchange['
                     </div>
                 </div>
 
-                <!-- Mahasiswa B (Receiver) -->
                 <div class="participant-card">
                     <span style="font-size: 10px; font-weight: 800; color: #16a34a; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 4px;">
                         Partisipan 2 (Mitra Belajar)
@@ -317,10 +298,8 @@ $verify_hash = strtoupper(substr(hash('sha256', $cert_number . '|' . $exchange['
 
             </div>
 
-            <!-- RINCIAN SESI & DIGITAL STAMP -->
             <div style="display: grid; grid-template-columns: 1.6fr 1fr; gap: 24px; align-items: center; border-top: 1px solid #e2e8f0; padding-top: 22px;">
-                
-                <!-- Info Waktu & Verifikasi Integritas -->
+
                 <div style="font-size: 12px; color: #64748b; line-height: 1.6;">
                     <div><strong>Waktu Selesai:</strong> <?= date('d F Y, H:i', strtotime($exchange['completed_at'] ?? $exchange['scheduled_at'])) ?> WIB</div>
                     <div><strong>Format Sesi:</strong> <?= ucfirst(e($exchange['mode'])) ?> <?= !empty($exchange['location']) ? ' (' . e($exchange['location']) . ')' : '' ?></div>
@@ -330,7 +309,6 @@ $verify_hash = strtoupper(substr(hash('sha256', $cert_number . '|' . $exchange['
                     </div>
                 </div>
 
-                <!-- Cap Stempel Resmi Emas TukarSkill -->
                 <div style="display: flex; align-items: center; justify-content: flex-end; gap: 20px;">
                     <div style="text-align: center;">
                         <div class="seal-circle">
@@ -341,7 +319,6 @@ $verify_hash = strtoupper(substr(hash('sha256', $cert_number . '|' . $exchange['
                         <span style="font-size: 10px; font-weight: 700; color: #64748b; display: block; margin-top: 6px;">Segel Digital Resmi</span>
                     </div>
 
-                    <!-- Mockup QR Code Vector SVG -->
                     <div style="text-align: center;">
                         <svg width="68" height="68" viewBox="0 0 33 33" fill="#0f172a" style="border: 2px solid #e2e8f0; border-radius: 8px; padding: 4px; background: #fff;">
                             <path d="M0 0h11v11H0zm2 2h7v7H2zM4 4h3v3H4zM22 0h11v11H22zm2 2h7v7h-7zM26 4h3v3h-3zM0 22h11v11H0zm2 2h7v7H2zM4 26h3v3H4zM14 0h3v5h-3zm5 0h3v3h-3zm-5 7h3v4h-3zm5-2h3v6h-3zm-5 8h3v3h-3zm5 0h3v5h-3zm3 0h3v3h-3zm-8 5h3v4h-3zm3 0h3v6h-3zm11 0h3v3h-3zm-6 2h3v4h-3zm6 3h3v3h-3zm0 4h3v2h-3zm-3-1h3v2h-3zm-6 0h3v2h-3zm-3 0h3v2h-3z"/>

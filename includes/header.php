@@ -1,8 +1,4 @@
 <?php
-// ==============================================================
-// includes/header.php
-// template header & navbar atas yang dipake di seluruh halaman
-// ==============================================================
 
 require_once __DIR__ . '/../config/db.php';
 require_once __DIR__ . '/functions.php';
@@ -18,27 +14,22 @@ $unread_notifs = $logged_user ? get_unread_notifications_count($logged_user['id'
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= isset($page_title) ? e($page_title) . ' — TukarSkill' : 'TukarSkill — Tukar Skill. Dapat Skill.' ?></title>
-    
-    <!-- Meta tag biar SEO & preview medsos cakep -->
+
     <meta name="description" content="TukarSkill adalah platform pertukaran kemampuan antar mahasiswa berbasis peer-to-peer tanpa biaya. Dukung SDG 4 Quality Education!">
-    
-    <!-- CSS Utama & Font Inter -->
+
     <link rel="stylesheet" href="assets/css/style.css?v=<?= file_exists(__DIR__ . '/../assets/css/style.css') ? filemtime(__DIR__ . '/../assets/css/style.css') : time() ?>">
-    
-    <!-- Favicon Enterprise TukarSkill (Skill-Swap Nexus SVG) -->
+
     <link rel="icon" type="image/svg+xml" href="assets/img/logo.svg">
 </head>
 <body>
 <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
 
-<!-- Peringatan kalo database XAMPP belum aktif atau belum diimport -->
 <?php if (!is_db_connected()): ?>
     <div style="background: #fef2f2; color: #991b1b; padding: 12px 20px; font-size: 13px; text-align: center; border-bottom: 1px solid #fecaca; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px;">
         <?= icon('alert-triangle', '', 16) ?> <span><?= e($db_error_message) ?></span>
     </div>
 <?php endif; ?>
 
-<!-- Container Notifikasi Pop-up (Flash Message) -->
 <div class="toast-container">
     <?php $flash = get_flash(); if ($flash): ?>
         <div class="toast toast-<?= e($flash['type']) ?>">
@@ -48,16 +39,14 @@ $unread_notifs = $logged_user ? get_unread_notifications_count($logged_user['id'
     <?php endif; ?>
 </div>
 
-<!-- Navbar Mengambang (Pill Style ala LearnNix) -->
 <header class="navbar">
     <nav class="nav-pill">
-        <!-- Logo Brand -->
+
         <a href="index.php" class="brand-logo">
             <div class="logo-icon"><?= brand_logo_svg(36) ?></div>
             <span>Tukar<strong>Skill</strong></span>
         </a>
 
-        <!-- Menu Navigasi Tengah (Bersih, Rapi & Tidak Menumpuk) -->
         <ul class="nav-links">
             <li><a href="index.php" class="<?= ($current_page === 'index.php') ? 'active' : '' ?>">Beranda</a></li>
             <li><a href="discover.php" class="<?= ($current_page === 'discover.php') ? 'active' : '' ?>">Cari Skill</a></li>
@@ -72,17 +61,15 @@ $unread_notifs = $logged_user ? get_unread_notifications_count($logged_user['id'
             <?php endif; ?>
         </ul>
 
-        <!-- Aksi Kanan: Tombol Masuk / Profil Pengguna -->
         <div class="nav-actions">
             <?php if (is_logged_in() && $logged_user): ?>
-                
+
                 <?php if ($logged_user['role'] === 'admin'): ?>
                     <a href="admin/index.php" class="btn btn-outline btn-sm" style="background: #fef9c3; border-color: #fde047; color: #854d0e; font-weight: 700; padding: 6px 11px; font-size: 12px; display: inline-flex; align-items: center; gap: 5px;" title="Buka Panel Admin">
                         <?= icon('shield', '', 13) ?> <span>Admin</span>
                     </a>
                 <?php endif; ?>
 
-                <!-- Lonceng Notifikasi In-App -->
                 <a href="notifications.php" class="btn btn-outline btn-sm" style="padding: 6px 9px; position: relative; display: inline-flex; align-items: center; justify-content: center;" title="Notifikasi">
                     <?= icon('bell', '', 16) ?>
                     <?php if ($unread_notifs > 0): ?>
@@ -92,7 +79,6 @@ $unread_notifs = $logged_user ? get_unread_notifications_count($logged_user['id'
                     <?php endif; ?>
                 </a>
 
-                <!-- Kalo udah login, tampilin info ringkas profil & poin -->
                 <a href="dashboard.php" class="user-menu-pill" title="Buka Dashboard">
                     <?= render_avatar($logged_user['photo'], $logged_user['name'], 30) ?>
                     <span style="font-weight: 700; font-size: 13px;"><?= e(explode(' ', $logged_user['name'])[0]) ?></span>
@@ -100,19 +86,18 @@ $unread_notifs = $logged_user ? get_unread_notifications_count($logged_user['id'
                         <?= icon('coins', '', 12) ?> <span><?= (int)$logged_user['points'] ?></span>
                     </span>
                 </a>
-                
+
                 <a href="logout.php" class="btn btn-outline btn-sm" style="padding: 6px 10px; font-size: 12.5px; color: var(--gray-600); display: inline-flex; align-items: center; gap: 4px;" title="Keluar akun">
                     <?= icon('log-out', '', 13) ?> <span>Keluar</span>
                 </a>
             <?php else: ?>
-                <!-- Kalo belom login, tampilin tombol Masuk dan Daftar -->
+
                 <a href="login.php" class="btn btn-outline btn-sm">Masuk</a>
                 <a href="register.php" class="btn btn-primary btn-sm">
                     Daftar <span class="btn-arrow">↗</span>
                 </a>
             <?php endif; ?>
 
-            <!-- Tombol Hamburger buat HP -->
             <button class="mobile-toggle" aria-label="Toggle Navigation">☰</button>
         </div>
     </nav>

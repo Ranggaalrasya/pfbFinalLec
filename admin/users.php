@@ -1,18 +1,10 @@
 <?php
-// ==============================================================
-// admin/users.php
-// kelola data mahasiswa & admin platform TukarSkill
-// pencarian, filter role/status, ubah status aktif, & atur role
-// ==============================================================
 
 $page_title = "Kelola Pengguna";
 require_once __DIR__ . '/header.php';
 
 $current_admin_id = (int)$admin['id'];
 
-// --------------------------------------------------------------
-// PROSES AKSI ADMIN (POST DENGAN CSRF)
-// --------------------------------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_db_connected()) {
     verify_csrf();
     $action = $_POST['action'] ?? '';
@@ -20,7 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_db_connected()) {
 
     if ($target_id > 0) {
         if ($action === 'toggle_status') {
-            // Cegah admin menonaktifkan akunnya sendiri
+
             if ($target_id === $current_admin_id) {
                 set_flash('danger', 'Kamu tidak bisa menonaktifkan akunmu sendiri!');
             } else {
@@ -52,9 +44,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_db_connected()) {
     exit;
 }
 
-// --------------------------------------------------------------
-// FILTER & SEARCH QUERY PENGGUNA
-// --------------------------------------------------------------
 $q = trim($_GET['q'] ?? '');
 $role_filter = $_GET['role'] ?? 'all';
 $status_filter = $_GET['status'] ?? 'all';
@@ -89,7 +78,7 @@ if (is_db_connected()) {
 
     $where_sql = implode(" AND ", $where_clauses);
     $sql = "SELECT * FROM users WHERE $where_sql ORDER BY id DESC LIMIT 100";
-    
+
     $stmt = $conn->prepare($sql);
     if (!empty($params)) {
         $stmt->bind_param($types, ...$params);
@@ -105,7 +94,6 @@ if (is_db_connected()) {
 
 <div style="max-width: 1280px; margin: 0 auto;">
 
-    <!-- HEADER TITLE & STATS -->
     <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px; flex-wrap: wrap; gap: 16px;">
         <div>
             <h1 style="font-size: 26px; font-weight: 800; color: #0f172a;">
@@ -117,17 +105,14 @@ if (is_db_connected()) {
         </div>
     </div>
 
-    <!-- FILTER BAR -->
     <div style="background: white; border-radius: 12px; padding: 20px; border: 1px solid #e2e8f0; margin-bottom: 24px; box-shadow: var(--shadow-sm);">
         <form action="users.php" method="GET" style="display: flex; gap: 12px; flex-wrap: wrap;">
-            
-            <!-- Input Cari -->
+
             <div style="flex: 2; min-width: 200px;">
-                <input type="text" name="q" value="<?= e($q) ?>" placeholder="Cari nama, NIM, email, atau jurusan..." 
+                <input type="text" name="q" value="<?= e($q) ?>" placeholder="Cari nama, NIM, email, atau jurusan..."
                        style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13px; outline: none;">
             </div>
 
-            <!-- Filter Role -->
             <div style="flex: 1; min-width: 140px;">
                 <select name="role" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13px; outline: none; background: white;">
                     <option value="all">Semua Role</option>
@@ -136,7 +121,6 @@ if (is_db_connected()) {
                 </select>
             </div>
 
-            <!-- Filter Status -->
             <div style="flex: 1; min-width: 140px;">
                 <select name="status" style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13px; outline: none; background: white;">
                     <option value="all">Semua Status</option>
@@ -154,7 +138,6 @@ if (is_db_connected()) {
         </form>
     </div>
 
-    <!-- TABEL DATA PENGGUNA -->
     <div style="background: white; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: var(--shadow-sm); overflow: hidden;">
         <div style="overflow-x: auto;">
             <table style="width: 100%; border-collapse: collapse; font-size: 13px; text-align: left;">
@@ -178,7 +161,7 @@ if (is_db_connected()) {
                             </td>
                         </tr>
                     <?php else: ?>
-                        <?php foreach ($users as $u): 
+                        <?php foreach ($users as $u):
                             $is_self = ($u['id'] == $current_admin_id);
                         ?>
                             <tr style="border-bottom: 1px solid #f1f5f9; background: <?= $is_self ? '#eff6ff' : 'transparent' ?>;">
@@ -232,8 +215,7 @@ if (is_db_connected()) {
                                 </td>
                                 <td style="padding: 14px 16px; text-align: center;">
                                     <div style="display: inline-flex; gap: 6px;">
-                                        
-                                        <!-- Tombol Toggle Aktif/Nonaktif -->
+
                                         <?php if (!$is_self): ?>
                                             <form action="users.php" method="POST" onsubmit="return confirm('Apakah kamu yakin ingin mengubah status keaktifan akun ini?');" style="margin: 0;">
                                                 <?= csrf_field() ?>
@@ -244,7 +226,6 @@ if (is_db_connected()) {
                                                 </button>
                                             </form>
 
-                                            <!-- Tombol Ubah Role -->
                                             <form action="users.php" method="POST" style="margin: 0;">
                                                 <?= csrf_field() ?>
                                                 <input type="hidden" name="action" value="change_role">

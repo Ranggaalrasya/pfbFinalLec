@@ -1,13 +1,9 @@
 <?php
-// ==============================================================
-// request.php
-// formulir pengajuan request barter skill (Swap Skill atau Bayar 15 Poin)
-// ==============================================================
 
 $page_title = "Kirim Request Barter";
 require_once __DIR__ . '/includes/header.php';
 
-require_login(); // satpam halaman: wajib login
+require_login();
 
 $user = current_user();
 $user_id = (int)$user['id'];
@@ -19,7 +15,6 @@ if ($receiver_id <= 0 || $receiver_id === $user_id) {
     exit;
 }
 
-// Ambil info calon partner (receiver)
 $receiver = null;
 if (is_db_connected()) {
     $stmt = $conn->prepare("SELECT id, name, major, photo FROM users WHERE id = ? AND is_active = 1 LIMIT 1");
@@ -37,13 +32,12 @@ if (!$receiver) {
     exit;
 }
 
-// Ambil skill yang BISA diajarkan oleh receiver (yang bisa kita minta)
 $receiver_offers = [];
 if (is_db_connected()) {
     $q_ro = $conn->query("
-        SELECT us.skill_id, s.name AS skill_name, us.level 
-        FROM user_skills us 
-        JOIN skills s ON us.skill_id = s.id 
+        SELECT us.skill_id, s.name AS skill_name, us.level
+        FROM user_skills us
+        JOIN skills s ON us.skill_id = s.id
         WHERE us.user_id = $receiver_id AND us.type = 'offer'
     ");
     if ($q_ro) {
@@ -53,13 +47,12 @@ if (is_db_connected()) {
     }
 }
 
-// Ambil skill yang BISA diajarkan oleh saya (untuk ditawarkan balik)
 $my_offers = [];
 if (is_db_connected()) {
     $q_mo = $conn->query("
-        SELECT us.skill_id, s.name AS skill_name, us.level 
-        FROM user_skills us 
-        JOIN skills s ON us.skill_id = s.id 
+        SELECT us.skill_id, s.name AS skill_name, us.level
+        FROM user_skills us
+        JOIN skills s ON us.skill_id = s.id
         WHERE us.user_id = $user_id AND us.type = 'offer'
     ");
     if ($q_mo) {
@@ -71,11 +64,10 @@ if (is_db_connected()) {
 
 $error_msg = '';
 
-// PROSES SUBMIT REQUEST
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     verify_csrf();
 
-    $type = $_POST['type'] ?? 'swap'; // 'swap' atau 'points'
+    $type = $_POST['type'] ?? 'swap';
     $requested_skill_id = (int)($_POST['requested_skill_id'] ?? 0);
     $offered_skill_id = ($type === 'swap') ? (int)($_POST['offered_skill_id'] ?? 0) : null;
     $scheduled_at = trim($_POST['scheduled_at'] ?? '');
@@ -83,7 +75,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $location = trim($_POST['location'] ?? '');
     $message = trim($_POST['message'] ?? '');
 
-    // Validasi form
     if ($requested_skill_id <= 0) {
         $error_msg = 'Pilih skill dari partner yang ingin kamu pelajari.';
     } elseif ($type === 'swap' && (empty($offered_skill_id) || $offered_skill_id <= 0)) {
@@ -97,9 +88,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (!in_array($mode, ['online', 'offline'])) {
         $error_msg = 'Pilih mode online atau offline.';
     } elseif (is_db_connected()) {
-        // Cek apakah udah ada request aktif antara kedua user ini untuk skill yang sama
+
         $stmt_check = $conn->prepare("
-            SELECT id FROM exchanges 
+            SELECT id FROM exchanges
             WHERE requester_id = ? AND receiver_id = ? AND requested_skill_id = ? AND status IN ('pending', 'accepted')
         ");
         $stmt_check->bind_param("iii", $user_id, $receiver_id, $requested_skill_id);
@@ -111,10 +102,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $points_cost = ($type === 'points') ? 15 : 0;
 
-            // Simpan request ke tabel exchanges
             $stmt_ins = $conn->prepare("
                 INSERT INTO exchanges (
-                    requester_id, receiver_id, type, requested_skill_id, offered_skill_id, 
+                    requester_id, receiver_id, type, requested_skill_id, offered_skill_id,
                     points_cost, message, scheduled_at, mode, location, status
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
             ");
@@ -130,12 +120,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $exchange_id = $stmt_ins->insert_id;
                     $stmt_ins->close();
 
-                    // Kalo pake poin, tahan 15 poin requester sekarang
                     if ($type === 'points') {
                         add_points($user_id, -15, 'points_spent', 'Poin ditahan untuk request sesi ke ' . $receiver['name'], $exchange_id);
                     }
 
-                    // Kirim notifikasi in-app ke receiver
                     $notif_text = $user['name'] . " mengirimkan request pertukaran skill (" . strtoupper($type) . ")!";
                     add_notification($receiver_id, $notif_text, "exchange-detail.php?id=" . $exchange_id);
 
@@ -154,8 +142,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <div class="container" style="padding: 40px 16px 80px;">
     <div style="max-width: 680px; margin: 0 auto;">
-        
-        <!-- Header Halaman -->
+
         <div style="text-align: center; margin-bottom: 30px;">
             <a href="user.php?id=<?= $receiver_id ?>" style="font-size: 13px; font-weight: 600; color: var(--blue-600); display: inline-flex; align-items: center; gap: 6px;">
                 <?= icon('arrow-left', '', '13px') ?> Kembali ke Profil <?= e($receiver['name']) ?>
@@ -168,7 +155,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </p>
         </div>
 
-        <!-- Kartu Target Partner -->
         <div style="background: var(--blue-50); border: 1px solid var(--blue-100); border-radius: var(--radius-lg); padding: 16px 20px; display: flex; align-items: center; gap: 14px; margin-bottom: 24px;">
             <?= render_avatar($receiver['photo'], $receiver['name'], 46) ?>
             <div>
@@ -184,17 +170,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
         <?php endif; ?>
 
-        <!-- Kartu Formulir Pengajuan -->
         <div style="background: var(--white); border-radius: var(--radius-xl); padding: 36px; box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200);">
-            
+
             <form action="request.php?receiver_id=<?= $receiver_id ?>" method="POST">
                 <?= csrf_field() ?>
 
-                <!-- 1. Pilihan Metode Barter (Swap vs Poin) -->
                 <div style="margin-bottom: 24px;">
                     <label style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 8px;">Metode Pertukaran</label>
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-                        
+
                         <label style="border: 2px solid var(--blue-500); background: var(--blue-50); padding: 14px; border-radius: var(--radius-md); cursor: pointer; display: flex; align-items: flex-start; gap: 10px;">
                             <input type="radio" name="type" value="swap" id="type_swap" checked onchange="toggleTypeFields()" style="margin-top: 3px;">
                             <div>
@@ -218,7 +202,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                 </div>
 
-                <!-- 2. Skill yang Mau Dipelajari dari Partner -->
                 <div style="margin-bottom: 18px;">
                     <label style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px;">
                         Skill yang Ingin Kamu Pelajari dari <?= e(explode(' ', $receiver['name'])[0]) ?> <span style="color: var(--danger);">*</span>
@@ -233,14 +216,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </select>
                 </div>
 
-                <!-- 3. Skill yang Ditawarkan Balik (Hanya untuk Tipe Swap) -->
                 <div id="offered_skill_group" style="margin-bottom: 18px;">
                     <label style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px;">
                         Skill Milikmu yang Ingin Kamu Ajarkan Balik <span style="color: var(--danger);">*</span>
                     </label>
                     <?php if (empty($my_offers)): ?>
                         <div style="background: #fef3c7; border: 1px solid #fde68a; padding: 12px 16px; border-radius: var(--radius-md); font-size: 13px; color: #92400e;">
-                            Kamu belum mendaftarkan skill yang bisa diajarkan di profilmu. 
+                            Kamu belum mendaftarkan skill yang bisa diajarkan di profilmu.
                             <a href="my-skills.php" target="_blank" style="font-weight: 700; text-decoration: underline;">Tambah skill dulu</a> atau gunakan opsi <strong>Bayar Poin</strong>.
                         </div>
                     <?php else: ?>
@@ -255,7 +237,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <?php endif; ?>
                 </div>
 
-                <!-- 4. Usulan Jadwal Sesi & Mode Pertemuan -->
                 <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 14px; margin-bottom: 18px;">
                     <div>
                         <label style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px;">
@@ -273,7 +254,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                 </div>
 
-                <!-- 5. Lokasi / Link Meeting -->
                 <div style="margin-bottom: 18px;">
                     <label style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px;">
                         Tautan Meeting / Tempat Pertemuan <small style="font-weight: 400; color: var(--gray-400);">(opsional, bisa didiskusikan nanti)</small>
@@ -282,7 +262,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                            style="width: 100%; padding: 12px 16px; border-radius: var(--radius-md); border: 1px solid var(--gray-200); font-family: inherit; font-size: 14px; outline: none;">
                 </div>
 
-                <!-- 6. Pesan Pengantar / Target Belajar -->
                 <div style="margin-bottom: 28px;">
                     <label style="display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px;">
                         Pesan Pengantar
@@ -291,7 +270,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                               style="width: 100%; padding: 12px 16px; border-radius: var(--radius-md); border: 1px solid var(--gray-200); font-family: inherit; font-size: 14px; outline: none; resize: vertical;"></textarea>
                 </div>
 
-                <!-- Tombol Submit -->
                 <button type="submit" class="btn btn-primary" style="width: 100%; padding: 14px; font-size: 15px;">
                     Kirim Permintaan Barter Skill <span class="btn-arrow">↗</span>
                 </button>
@@ -302,7 +280,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </div>
 
 <script>
-// Fungsi buat sembunyikan/tampilkan pilihan skill pengganti sesuai opsi Swap vs Poin
+
 function toggleTypeFields() {
     const isSwap = document.getElementById('type_swap').checked;
     const group = document.getElementById('offered_skill_group');

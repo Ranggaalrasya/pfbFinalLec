@@ -1,13 +1,9 @@
 <?php
-// ==============================================================
-// exchange-detail.php
-// detail lengkap pertukaran skill, stepper status, konfirmasi selesai dua arah & form review
-// ==============================================================
 
 $page_title = "Detail Pertukaran";
 require_once __DIR__ . '/includes/header.php';
 
-require_login(); // satpam halaman: wajib login
+require_login();
 
 $user = current_user();
 $user_id = (int)$user['id'];
@@ -19,11 +15,10 @@ if ($exchange_id <= 0) {
     exit;
 }
 
-// Ambil detail pertukaran
 $exchange = null;
 if (is_db_connected()) {
     $stmt = $conn->prepare("
-        SELECT 
+        SELECT
             e.*,
             u_req.name AS req_name, u_req.major AS req_major, u_req.whatsapp AS req_wa, u_req.photo AS req_photo,
             u_rec.name AS rec_name, u_rec.major AS rec_major, u_rec.whatsapp AS rec_wa, u_rec.photo AS rec_photo,
@@ -57,9 +52,6 @@ $partner_name = $is_requester ? $exchange['rec_name'] : $exchange['req_name'];
 $partner_wa = $is_requester ? $exchange['rec_wa'] : $exchange['req_wa'];
 $partner_id = $is_requester ? (int)$exchange['receiver_id'] : (int)$exchange['requester_id'];
 
-// --------------------------------------------------------------
-// KONFIRMASI SESI SELESAI (Dua Arah / Mutual Confirmation)
-// --------------------------------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'confirm_done') {
     verify_csrf();
 
@@ -72,11 +64,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
             $exchange['receiver_confirmed'] = 1;
         }
 
-        // Cek apakah KEDUA BELAH PIHAK sudah konfirmasi selesai
         $check_q = $conn->query("SELECT requester_confirmed, receiver_confirmed, type, points_cost FROM exchanges WHERE id = $exchange_id");
         if ($check_q && $c_row = $check_q->fetch_assoc()) {
             if ($c_row['requester_confirmed'] == 1 && $c_row['receiver_confirmed'] == 1) {
-                // Resmi COMPLETED!
+
                 $conn->query("UPDATE exchanges SET status = 'completed', completed_at = NOW() WHERE id = $exchange_id");
                 $exchange['status'] = 'completed';
 
@@ -84,16 +75,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
                 $rec_id = (int)$exchange['receiver_id'];
 
                 if ($c_row['type'] === 'swap') {
-                    // Karena barter skill, kedua mahasiswa saling mengajar (+20 poin untuk masing-masing!)
+
                     add_points($req_id, 20, 'teach_complete', 'Mengajarkan ' . $exchange['offered_skill_name'] . ' ke ' . $exchange['rec_name'], $exchange_id);
                     add_points($rec_id, 20, 'teach_complete', 'Mengajarkan ' . $exchange['requested_skill_name'] . ' ke ' . $exchange['req_name'], $exchange_id);
                 } else {
-                    // Tipe poin: receiver mengajar (+20 poin mengajar + 15 poin bayaran = +35 poin!)
+
                     add_points($rec_id, 20, 'teach_complete', 'Mengajarkan ' . $exchange['requested_skill_name'] . ' ke ' . $exchange['req_name'], $exchange_id);
                     add_points($rec_id, 15, 'points_received', 'Menerima 15 poin sesi belajar dari ' . $exchange['req_name'], $exchange_id);
                 }
 
-                // Kirim notifikasi selamat
                 add_notification($req_id, "Sesi barter dengan " . $exchange['rec_name'] . " telah resmi SELESAI! Tulis review yuk.", "exchange-detail.php?id=" . $exchange_id);
                 add_notification($rec_id, "Sesi barter dengan " . $exchange['req_name'] . " telah resmi SELESAI! Poin reward sudah masuk.", "exchange-detail.php?id=" . $exchange_id);
 
@@ -109,7 +99,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
     }
 }
 
-// Ambil review jika sesi sudah selesai
 $my_review = null;
 $partner_review = null;
 if ($exchange['status'] === 'completed') {
@@ -122,15 +111,13 @@ if ($exchange['status'] === 'completed') {
 ?>
 
 <div class="container" style="padding: 40px 16px 80px;">
-    
-    <!-- Tombol Kembali -->
+
     <div style="margin-bottom: 24px;">
         <a href="exchanges.php" style="font-size: 13px; font-weight: 600; color: var(--blue-600); display: inline-flex; align-items: center; gap: 6px;">
             <?= icon('arrow-left', '', '14px') ?> Kembali ke Daftar Pertukaran
         </a>
     </div>
 
-    <!-- STEPPER TIMELINE STATUS -->
     <div style="background: var(--white); border-radius: var(--radius-xl); padding: 32px; box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200); margin-bottom: 32px;">
         <h3 style="font-size: 15px; font-weight: 700; color: var(--gray-600); text-transform: uppercase; margin-bottom: 20px;">
             Status Progres Sesi:
@@ -144,7 +131,7 @@ if ($exchange['status'] === 'completed') {
             ['key' => 'ongoing', 'label' => 'Sesi Berlangsung'],
             ['key' => 'completed', 'label' => 'Selesai & Review']
         ];
-        
+
         $active_step = 0;
         if ($st === 'pending') $active_step = 1;
         elseif ($st === 'accepted') $active_step = (strtotime($exchange['scheduled_at']) <= time()) ? 3 : 2;
@@ -152,7 +139,7 @@ if ($exchange['status'] === 'completed') {
         ?>
 
         <div style="display: flex; justify-content: space-between; position: relative; gap: 12px; flex-wrap: wrap;">
-            <?php foreach ($steps as $idx => $sp): 
+            <?php foreach ($steps as $idx => $sp):
                 $num = $idx + 1;
                 $is_done = ($num <= $active_step && $st !== 'rejected' && $st !== 'cancelled');
             ?>
@@ -178,12 +165,10 @@ if ($exchange['status'] === 'completed') {
         <?php endif; ?>
     </div>
 
-    <!-- DETAIL KONTEN DUA KOLOM -->
     <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 28px; align-items: start;">
-        
-        <!-- KOLOM KIRI: Informasi Materi & Pesan -->
+
         <div style="display: flex; flex-direction: column; gap: 24px;">
-            
+
             <div style="background: var(--white); border-radius: var(--radius-xl); padding: 32px; box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
                     <h2 style="font-size: 20px; font-weight: 800; color: var(--ink);">Rincian Sesi Barter</h2>
@@ -217,7 +202,6 @@ if ($exchange['status'] === 'completed') {
                     </div>
                 </div>
 
-                <!-- Info Waktu, Mode & Tempat -->
                 <div style="display: flex; flex-direction: column; gap: 12px; font-size: 14px; color: var(--ink);">
                     <div style="display: flex; align-items: center; gap: 8px;">
                         <span style="color: var(--gray-600); display: inline-flex;"><?= icon('calendar', '', '16px') ?></span>
@@ -244,7 +228,6 @@ if ($exchange['status'] === 'completed') {
 
             </div>
 
-            <!-- KONFIRMASI SELESAI KEDUA PIHAK -->
             <?php if ($exchange['status'] === 'accepted'): ?>
                 <div style="background: var(--white); border-radius: var(--radius-xl); padding: 32px; box-shadow: var(--shadow-sm); border: 2px solid var(--blue-400);">
                     <h3 style="font-size: 18px; font-weight: 800; color: var(--ink); margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
@@ -270,7 +253,7 @@ if ($exchange['status'] === 'completed') {
                         </div>
                     </div>
 
-                    <?php 
+                    <?php
                     $my_confirmed = $is_requester ? ($exchange['requester_confirmed'] == 1) : ($exchange['receiver_confirmed'] == 1);
                     ?>
 
@@ -290,7 +273,6 @@ if ($exchange['status'] === 'completed') {
                 </div>
             <?php endif; ?>
 
-            <!-- SECTION FORM REVIEW (Muncul Pas Status Completed) -->
             <?php if ($exchange['status'] === 'completed'): ?>
                 <div style="background: var(--white); border-radius: var(--radius-xl); padding: 32px; box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200);" id="review">
                     <h3 style="font-size: 18px; font-weight: 800; color: var(--ink); margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
@@ -357,7 +339,6 @@ if ($exchange['status'] === 'completed') {
 
         </div>
 
-        <!-- KOLOM KANAN: Kontak Partner WhatsApp & Sertifikat Barter SDG 4 -->
         <div style="background: var(--white); border-radius: var(--radius-xl); padding: 32px; box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200);">
             <h3 style="font-size: 18px; font-weight: 800; color: var(--ink); margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
                 <?= icon('users', '', '20px') ?> Partner Belajar
@@ -371,7 +352,6 @@ if ($exchange['status'] === 'completed') {
                 </div>
             </div>
 
-            <!-- TAMPILKAN KONTAK HANYA JIKA STATUS ACCEPTED ATAU COMPLETED -->
             <?php if (in_array($exchange['status'], ['accepted', 'completed'])): ?>
                 <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: var(--radius-md); padding: 16px; margin-bottom: 20px;">
                     <span style="font-size: 11px; font-weight: 700; color: #16a34a; text-transform: uppercase; display: block; margin-bottom: 4px;">
@@ -392,7 +372,6 @@ if ($exchange['status'] === 'completed') {
                 </div>
             <?php endif; ?>
 
-            <!-- Sertifikat Barter SDG 4 (Hanya jika Status Selesai) -->
             <?php if ($exchange['status'] === 'completed'): ?>
                 <div style="background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%); border: 1px solid var(--blue-200); border-radius: var(--radius-lg); padding: 18px; margin-bottom: 20px; text-align: center;">
                     <div style="color: var(--blue-600); margin-bottom: 6px; display: flex; justify-content: center;">

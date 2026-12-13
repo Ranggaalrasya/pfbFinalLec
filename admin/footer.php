@@ -1,6 +1,5 @@
 </main>
 
-<!-- FOOTER ADMIN -->
 <footer style="background: #0f172a; border-top: 1px solid #1e293b; padding: 20px 24px; text-align: center; color: #64748b; font-size: 12px; margin-top: auto;">
     <div style="max-width: 1280px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
         <div>

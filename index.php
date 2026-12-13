@@ -1,13 +1,8 @@
 <?php
-// ==============================================================
-// index.php
-// halaman utama (landing page) TukarSkill dengan visual LearnNix
-// ==============================================================
 
 $page_title = "Beranda";
 require_once __DIR__ . '/includes/header.php';
 
-// Ambil data kategori dari database kalo koneksi nyala
 $categories = [];
 if (is_db_connected()) {
     $cat_query = $conn->query("SELECT c.*, COUNT(s.id) AS skill_count FROM categories c LEFT JOIN skills s ON s.category_id = c.id GROUP BY c.id ORDER BY c.id ASC");
@@ -18,7 +13,6 @@ if (is_db_connected()) {
     }
 }
 
-// Kalo database belom ada datanya, siapin fallback data biar tampilan tetep cakep pas demo
 if (empty($categories)) {
     $categories = [
         ['id' => 1, 'name' => 'Pemrograman & Web', 'icon' => '💻', 'skill_count' => 5],
@@ -30,11 +24,10 @@ if (empty($categories)) {
     ];
 }
 
-// Ambil daftar penawar skill (mentors) teratas dari database
 $featured_offers = [];
 if (is_db_connected()) {
     $offer_sql = "
-        SELECT 
+        SELECT
             us.id AS user_skill_id,
             us.level,
             us.description,
@@ -52,10 +45,10 @@ if (is_db_connected()) {
             COALESCE(AVG(r.rating), 5.0) AS avg_rating,
             COUNT(r.id) AS review_count,
             (
-                SELECT s2.name 
-                FROM user_skills us2 
-                JOIN skills s2 ON us2.skill_id = s2.id 
-                WHERE us2.user_id = u.id AND us2.type = 'want' 
+                SELECT s2.name
+                FROM user_skills us2
+                JOIN skills s2 ON us2.skill_id = s2.id
+                WHERE us2.user_id = u.id AND us2.type = 'want'
                 LIMIT 1
             ) AS want_skill_name
         FROM user_skills us
@@ -76,7 +69,6 @@ if (is_db_connected()) {
     }
 }
 
-// Fallback data penawar skill jika database masih kosong
 if (empty($featured_offers)) {
     $featured_offers = [
         [
@@ -131,25 +123,19 @@ if (empty($featured_offers)) {
 }
 ?>
 
-<!-- ==============================================================
-     HERO SECTION DENGAN CINCIN KONSENTRIS & ANIMASI CHIP
-     ============================================================== -->
 <section class="hero-wrapper">
     <div class="container">
         <div class="hero-card">
-            <!-- Cincin riak konsentris di background -->
+
             <div class="hero-rings"></div>
-            
-            <!-- Sparkles hiasan -->
+
             <div class="sparkle sparkle-1">✦</div>
             <div class="sparkle sparkle-2">✦</div>
 
-            <!-- Tag pill atas -->
             <div class="hero-chip-top">
                 <span style="display: inline-flex; align-items: center; gap: 6px;"><?= icon('graduation-cap', '', 15) ?> 100% Gratis Antar Mahasiswa • Tanpa Biaya Kursus</span>
             </div>
 
-            <!-- Judul utama & slogan -->
             <h1 class="hero-title">
                 Tukar Skill. Dapat Skill.<br>
                 Empower Your Future.
@@ -158,7 +144,6 @@ if (empty($featured_offers)) {
                 Platform barter kemampuan peer-to-peer antar mahasiswa. Ajarkan keahlian yang kamu miliki, dan pelajari skill baru yang kamu inginkan tanpa keluar uang sepeserpun.
             </p>
 
-            <!-- Search box pencarian cepat -->
             <form action="discover.php" method="GET" class="hero-search-box">
                 <input type="text" name="q" placeholder="Cari skill apa yang ingin kamu pelajari hari ini..." required>
                 <button type="submit" class="btn btn-dark btn-sm">
@@ -166,9 +151,8 @@ if (empty($featured_offers)) {
                 </button>
             </form>
 
-            <!-- Showcase tengah: ilustrasi mahasiswa & kartu melayang -->
             <div class="hero-showcase">
-                <!-- Floating card kiri (Rating kepuasan) -->
+
                 <div class="float-card-left">
                     <div class="rating-number">4.9</div>
                     <div class="stars" style="color: var(--star); display: flex; gap: 3px; justify-content: center; margin: 4px 0;">
@@ -177,13 +161,11 @@ if (empty($featured_offers)) {
                     <p>Tingkat kepuasan mahasiswa dari 200+ sesi pertukaran skill yang sukses.</p>
                 </div>
 
-                <!-- Gambar ilustrasi mahasiswa lokal kelas enterprise -->
-                <img src="assets/img/hero-student.svg" 
-                     alt="Mahasiswa TukarSkill" 
-                     class="hero-student-img" 
+                <img src="assets/img/hero-student.svg"
+                     alt="Mahasiswa TukarSkill"
+                     class="hero-student-img"
                      style="object-fit: contain; height: 350px;">
 
-                <!-- Floating card kanan (Komunitas mahasiswa) -->
                 <div class="float-card-right">
                     <div class="avatar-stack">
                         <img src="https://randomuser.me/api/portraits/men/32.jpg" alt="Rangga" class="mini-avatar" style="object-fit:cover;">
@@ -198,7 +180,6 @@ if (empty($featured_offers)) {
                     <p>Aktif saling barter ilmu lintas jurusan setiap minggunya.</p>
                 </div>
 
-                <!-- Chip animasi barter yang berubah kata tiap 3 detik -->
                 <div class="swap-chip-interactive">
                     <span id="hero-swap-text">UI/UX Design <?= icon('arrow-swap', '', 14) ?> Web Dev PHP</span>
                 </div>
@@ -207,10 +188,6 @@ if (empty($featured_offers)) {
     </div>
 </section>
 
-<!-- ==============================================================
-     SECTION: SDG & PLATFORM PILLARS (Sesuai Referensi Pengguna)
-     Plain border-radius container square dengan info berbobot
-     ============================================================== -->
 <section style="padding: 10px 0 50px;">
     <div class="container">
         <div style="background: var(--white); border-radius: var(--radius-lg); padding: 32px 36px; border: 1px solid var(--gray-200); box-shadow: var(--shadow-sm);">
@@ -226,7 +203,6 @@ if (empty($featured_offers)) {
                 </p>
             </div>
 
-            <!-- The Plain Border-Radius Container dari referensi pengguna -->
             <div class="sdg-plain-container" style="box-shadow: none; border: 1px solid var(--gray-200); background: #f8fafc;">
                 <div class="sdg-slot-item">
                     <div class="sdg-slot-icon"><?= icon('graduation-cap', '', 26) ?></div>
@@ -263,9 +239,6 @@ if (empty($featured_offers)) {
     </div>
 </section>
 
-<!-- ==============================================================
-     SECTION: KATEGORI SKILL
-     ============================================================== -->
 <section class="section" id="kategori">
     <div class="container">
         <div class="section-head">
@@ -288,9 +261,6 @@ if (empty($featured_offers)) {
     </div>
 </section>
 
-<!-- ==============================================================
-     SECTION: BENTO PROBLEM & SOLUTION (Lime & Mint Style)
-     ============================================================== -->
 <section class="section" id="cara-kerja">
     <div class="container">
         <div class="section-head">
@@ -300,7 +270,7 @@ if (empty($featured_offers)) {
         </div>
 
         <div class="bento-grid">
-            <!-- Kartu Masalah (Aksen Lime) -->
+
             <div class="bento-card bento-problem">
                 <div>
                     <div class="bento-header">
@@ -323,7 +293,6 @@ if (empty($featured_offers)) {
                 </div>
             </div>
 
-            <!-- Kartu Solusi (Aksen Mint) -->
             <div class="bento-card bento-solution">
                 <div>
                     <div class="bento-header">
@@ -349,9 +318,6 @@ if (empty($featured_offers)) {
     </div>
 </section>
 
-<!-- ==============================================================
-     SECTION: SKILLMATCH CONSTELLATION PREVIEW
-     ============================================================== -->
 <section class="section">
     <div class="container">
         <div class="constellation-wrapper">
@@ -362,13 +328,12 @@ if (empty($featured_offers)) {
             </p>
 
             <div class="constellation-graphic">
-                <!-- Node Tengah: User yang login -->
+
                 <div class="center-user-node">
                     <div style="font-size: 18px; color: var(--blue-600);"><?= icon('graduation-cap', '', 22) ?></div>
                     <span>Kamu</span>
                 </div>
 
-                <!-- Satelit Orbit: Partner yang cocok -->
                 <div class="satellite-node node-1" style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px;">
                     <img src="https://randomuser.me/api/portraits/women/44.jpg" alt="Jennifer" style="width: 26px; height: 26px; border-radius: 50%; object-fit: cover; border: 1.5px solid #2563eb;">
                     <span>Jennifer L.</span>
@@ -409,9 +374,6 @@ if (empty($featured_offers)) {
     </div>
 </section>
 
-<!-- ==============================================================
-     SECTION: SKILL PALING DICARI (Cards Mahasiswa)
-     ============================================================== -->
 <section class="section">
     <div class="container">
         <div class="section-head">
@@ -420,7 +382,6 @@ if (empty($featured_offers)) {
             <p class="section-desc">Temukan mahasiswa yang siap mengajarkan skill impianmu sekarang juga.</p>
         </div>
 
-        <!-- Filter Pills Kategori -->
         <div class="filter-pills">
             <button class="filter-pill active" data-category="all">Semua Skill</button>
             <button class="filter-pill" data-category="1">Pemrograman</button>
@@ -429,9 +390,8 @@ if (empty($featured_offers)) {
             <button class="filter-pill" data-category="4">Multimedia</button>
         </div>
 
-        <!-- Grid Kartu Penawar Skill -->
         <div class="skills-grid">
-            <?php foreach ($featured_offers as $offer): 
+            <?php foreach ($featured_offers as $offer):
                 $cat_slug = strtolower($offer['category_slug'] ?? '');
                 $cat_class = 'cat-default';
                 if (strpos($cat_slug, 'tekno') !== false || strpos($cat_slug, 'program') !== false) $cat_class = 'cat-tech';
@@ -442,7 +402,7 @@ if (empty($featured_offers)) {
                 elseif (strpos($cat_slug, 'media') !== false || strpos($cat_slug, 'audio') !== false) $cat_class = 'cat-media';
             ?>
                 <div class="skill-card" data-category="<?= (int)$offer['category_id'] ?>">
-                    <!-- Baris Atas: Kategori Tag & Rating Bintang -->
+
                     <div class="card-meta-bar">
                         <span class="cat-pill <?= $cat_class ?>">
                             <?= category_icon_svg($offer['category_slug'] ?? $offer['category_name'], 13) ?> <?= e($offer['category_name']) ?>
@@ -456,12 +416,10 @@ if (empty($featured_offers)) {
                         </div>
                     </div>
 
-                    <!-- Judul Skill yang Diajarkan -->
                     <h3 class="skill-main-title">
                         <?= e($offer['skill_name']) ?>
                     </h3>
 
-                    <!-- Profil Mahasiswa Pengajar -->
                     <div class="mentor-row">
                         <?= render_avatar($offer['photo'] ?? '', $offer['name'], 38) ?>
                         <div class="mentor-text">
@@ -472,13 +430,12 @@ if (empty($featured_offers)) {
                         </div>
                     </div>
 
-                    <!-- Widget Pertukaran Barter Dua Arah (The Soul of TukarSkill) -->
                     <div class="barter-flow-card">
                         <div class="barter-direction">
                             <span class="barter-role-tag"><?= icon('lightbulb', '', 11) ?> Diajarkan</span>
                             <span class="barter-skill-highlight"><?= e($offer['skill_name']) ?></span>
                         </div>
-                        
+
                         <div class="barter-connector">
                             <div class="swap-circle" title="Tukar Timbal Balik"><?= icon('arrow-swap', '', 11) ?></div>
                         </div>
@@ -491,7 +448,6 @@ if (empty($featured_offers)) {
                         </div>
                     </div>
 
-                    <!-- Footer Aksi -->
                     <div class="card-action-footer">
                         <span class="swap-method-badge">
                             <span class="pulse-dot"></span> 1-on-1 Peer
@@ -513,9 +469,6 @@ if (empty($featured_offers)) {
     </div>
 </section>
 
-<!-- ==============================================================
-     SECTION: CERITA SUKSES MAHASISWA (Testimoni)
-     ============================================================== -->
 <section class="section" style="background: var(--white); border-radius: var(--radius-xl); margin: 40px 0;">
     <div class="container" style="padding: 60px 24px;">
         <div class="section-head">
@@ -567,9 +520,6 @@ if (empty($featured_offers)) {
     </div>
 </section>
 
-<!-- ==============================================================
-     SECTION: FAQ (Pertanyaan yang Sering Diajukan)
-     ============================================================== -->
 <section class="section" id="faq">
     <div class="container">
         <div class="section-head">
@@ -622,9 +572,6 @@ if (empty($featured_offers)) {
     </div>
 </section>
 
-<!-- ==============================================================
-     CTA PENUTUP DENGAN CINCIN KONSENTRIS
-     ============================================================== -->
 <section class="container">
     <div class="cta-box">
         <div class="hero-rings"></div>

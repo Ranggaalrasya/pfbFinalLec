@@ -1,19 +1,13 @@
 <?php
-// ==============================================================
-// discover.php
-// halaman eksplorasi & pencarian teman barter skill antar mahasiswa
-// ==============================================================
 
 $page_title = "Cari Partner Skill";
 require_once __DIR__ . '/includes/header.php';
 
-// Tangkap parameter filter & pencarian dari URL ($_GET)
 $q = trim($_GET['q'] ?? '');
 $category_filter = (int)($_GET['category'] ?? 0);
 $level_filter = trim($_GET['level'] ?? '');
 $day_filter = trim($_GET['day'] ?? '');
 
-// Ambil list semua kategori untuk opsi filter pill
 $all_categories = [];
 if (is_db_connected()) {
     $c_res = $conn->query("SELECT id, name, icon FROM categories ORDER BY id ASC");
@@ -24,11 +18,10 @@ if (is_db_connected()) {
     }
 }
 
-// Susun query dinamis berdasarkan filter yang dipilih
 $results = [];
 if (is_db_connected()) {
     $sql = "
-        SELECT 
+        SELECT
             u.id AS user_id,
             u.name,
             u.major,
@@ -46,10 +39,10 @@ if (is_db_connected()) {
             COALESCE(AVG(r.rating), 5.0) AS avg_rating,
             COUNT(DISTINCT r.id) AS review_count,
             (
-                SELECT s_want.name 
-                FROM user_skills us_w 
-                JOIN skills s_want ON us_w.skill_id = s_want.id 
-                WHERE us_w.user_id = u.id AND us_w.type = 'want' 
+                SELECT s_want.name
+                FROM user_skills us_w
+                JOIN skills s_want ON us_w.skill_id = s_want.id
+                WHERE us_w.user_id = u.id AND us_w.type = 'want'
                 LIMIT 1
             ) AS wanted_skill_name
         FROM user_skills us
@@ -64,7 +57,6 @@ if (is_db_connected()) {
     $params = [];
     $types = '';
 
-    // Filter kata kunci pencarian (nama mahasiswa, nama skill, atau bio)
     if (!empty($q)) {
         $sql .= " AND (s.name LIKE ? OR u.name LIKE ? OR u.bio LIKE ?)";
         $search_like = "%$q%";
@@ -74,21 +66,18 @@ if (is_db_connected()) {
         $types .= 'sss';
     }
 
-    // Filter kategori
     if ($category_filter > 0) {
         $sql .= " AND c.id = ?";
         $params[] = $category_filter;
         $types .= 'i';
     }
 
-    // Filter level penguasaan
     if (in_array($level_filter, ['pemula', 'menengah', 'mahir'])) {
         $sql .= " AND us.level = ?";
         $params[] = $level_filter;
         $types .= 's';
     }
 
-    // Filter hari luang
     if (in_array($day_filter, ['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu', 'minggu'])) {
         $sql .= " AND a.day = ?";
         $params[] = $day_filter;
@@ -116,7 +105,6 @@ if (is_db_connected()) {
 
 <div class="container" style="padding: 40px 16px 80px;">
 
-    <!-- Header & Search Bar -->
     <div style="text-align: center; max-width: 720px; margin: 0 auto 36px;">
         <span class="section-tag">Eksplorasi Komunitas</span>
         <h1 style="font-size: 32px; font-weight: 800; color: var(--ink); margin-top: 10px;">
@@ -126,12 +114,11 @@ if (is_db_connected()) {
             Temukan mahasiswa dengan keahlian yang kamu butuhkan, dan ajukan sesi tukar skill sekarang.
         </p>
 
-        <!-- Form Pencarian Search Box -->
         <form action="discover.php" method="GET" style="margin-top: 24px; display: flex; gap: 8px; background: var(--white); padding: 8px; border-radius: var(--radius-pill); box-shadow: var(--shadow-md); border: 1px solid var(--gray-200);">
             <?php if ($category_filter > 0): ?>
                 <input type="hidden" name="category" value="<?= $category_filter ?>">
             <?php endif; ?>
-            <input type="text" name="q" value="<?= e($q) ?>" placeholder="Ketik skill (contoh: UI/UX, PHP, TOEFL) atau nama mahasiswa..." 
+            <input type="text" name="q" value="<?= e($q) ?>" placeholder="Ketik skill (contoh: UI/UX, PHP, TOEFL) atau nama mahasiswa..."
                    style="flex: 1; border: none; outline: none; padding: 10px 18px; font-family: inherit; font-size: 14px; background: transparent; box-shadow: none;">
             <button type="submit" class="btn btn-dark btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
                 <?= icon('search', '', 14) ?> <span>Cari Partner</span> <span class="btn-arrow"><?= icon('arrow-up-right', '', 12) ?></span>
@@ -139,19 +126,17 @@ if (is_db_connected()) {
         </form>
     </div>
 
-    <!-- FILTER BAR: Pills Kategori + Dropdown Level & Hari -->
     <div style="background: var(--white); border-radius: var(--radius-xl); padding: 24px; box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200); margin-bottom: 36px;">
-        
-        <!-- Filter Kategori (Pill Chips) -->
+
         <div style="margin-bottom: 20px;">
             <span style="font-size: 12px; font-weight: 700; color: var(--gray-600); text-transform: uppercase; display: block; margin-bottom: 10px;">Kategori Keahlian:</span>
             <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-                <a href="discover.php?<?= http_build_query(array_merge($_GET, ['category' => 0])) ?>" 
+                <a href="discover.php?<?= http_build_query(array_merge($_GET, ['category' => 0])) ?>"
                    class="filter-pill <?= ($category_filter === 0) ? 'active' : '' ?>">
                     Semua Kategori
                 </a>
                 <?php foreach ($all_categories as $c): ?>
-                    <a href="discover.php?<?= http_build_query(array_merge($_GET, ['category' => $c['id']])) ?>" 
+                    <a href="discover.php?<?= http_build_query(array_merge($_GET, ['category' => $c['id']])) ?>"
                        class="filter-pill <?= ($category_filter === (int)$c['id']) ? 'active' : '' ?>" style="display: inline-flex; align-items: center; gap: 6px;">
                         <?= category_icon_svg($c['slug'] ?? $c['name'], 14) ?> <span><?= e($c['name']) ?></span>
                     </a>
@@ -159,7 +144,6 @@ if (is_db_connected()) {
             </div>
         </div>
 
-        <!-- Filter Tambahan: Level & Hari Luang -->
         <form action="discover.php" method="GET" style="display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding-top: 16px; border-top: 1px solid var(--gray-100);">
             <?php if (!empty($q)): ?>
                 <input type="hidden" name="q" value="<?= e($q) ?>">
@@ -205,7 +189,6 @@ if (is_db_connected()) {
 
     </div>
 
-    <!-- HASIL GRID PENAWARAN SKILL (Kartu Modern ala LearnNix) -->
     <?php if (empty($results)): ?>
         <div style="background: var(--white); border-radius: var(--radius-xl); padding: 60px 20px; text-align: center; box-shadow: var(--shadow-sm); border: 1px solid var(--gray-200);">
             <div style="width: 64px; height: 64px; border-radius: 50%; background: var(--blue-50); color: var(--blue-600); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 16px;"><?= icon('search', '', 28) ?></div>
@@ -217,7 +200,7 @@ if (is_db_connected()) {
         </div>
     <?php else: ?>
         <div class="skills-grid">
-            <?php foreach ($results as $item): 
+            <?php foreach ($results as $item):
                 $cat_slug = strtolower($item['category_slug'] ?? '');
                 $cat_class = 'cat-default';
                 if (strpos($cat_slug, 'tekno') !== false || strpos($cat_slug, 'program') !== false) $cat_class = 'cat-tech';
@@ -228,7 +211,7 @@ if (is_db_connected()) {
                 elseif (strpos($cat_slug, 'media') !== false || strpos($cat_slug, 'audio') !== false) $cat_class = 'cat-media';
             ?>
                 <div class="skill-card">
-                    <!-- Baris Atas: Kategori Tag & Rating Bintang -->
+
                     <div class="card-meta-bar">
                         <span class="cat-pill <?= $cat_class ?>">
                             <?= category_icon_svg($item['category_slug'] ?? $item['category_name'], 13) ?> <?= e($item['category_name']) ?>
@@ -240,12 +223,10 @@ if (is_db_connected()) {
                         </div>
                     </div>
 
-                    <!-- Judul Skill yang Diajarkan -->
                     <h3 class="skill-main-title">
                         <?= e($item['skill_name']) ?>
                     </h3>
 
-                    <!-- Profil Mahasiswa Pengajar -->
                     <div class="mentor-row">
                         <?= render_avatar($item['photo'] ?? '', $item['name'], 38) ?>
                         <div class="mentor-text">
@@ -256,13 +237,12 @@ if (is_db_connected()) {
                         </div>
                     </div>
 
-                    <!-- Widget Pertukaran Barter Dua Arah (The Soul of TukarSkill) -->
                     <div class="barter-flow-card">
                         <div class="barter-direction">
                             <span class="barter-role-tag"><?= icon('lightbulb', '', 11) ?> Diajarkan</span>
                             <span class="barter-skill-highlight"><?= e($item['skill_name']) ?></span>
                         </div>
-                        
+
                         <div class="barter-connector">
                             <div class="swap-circle" title="Tukar Timbal Balik"><?= icon('arrow-swap', '', 11) ?></div>
                         </div>
@@ -281,7 +261,6 @@ if (is_db_connected()) {
                         </p>
                     <?php endif; ?>
 
-                    <!-- Footer Aksi -->
                     <div class="card-action-footer">
                         <span class="swap-method-badge">
                             <span class="pulse-dot"></span> 1-on-1 Peer

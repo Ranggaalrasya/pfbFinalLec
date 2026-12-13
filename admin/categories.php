@@ -1,21 +1,12 @@
 <?php
-// ==============================================================
-// admin/categories.php
-// kelola kategori bidang keahlian di TukarSkill
-// tambah kategori baru, ubah nama/icon emoji, dan hapus kategori
-// ==============================================================
 
 $page_title = "Kelola Kategori Skill";
 require_once __DIR__ . '/header.php';
 
-// --------------------------------------------------------------
-// PROSES AKSI CRUD KATEGORI
-// --------------------------------------------------------------
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_db_connected()) {
     verify_csrf();
     $action = $_POST['action'] ?? '';
 
-    // TAMBAH KATEGORI BARU
     if ($action === 'add') {
         $name = trim($_POST['name'] ?? '');
         $icon = trim($_POST['icon'] ?? '💡');
@@ -36,7 +27,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_db_connected()) {
         }
     }
 
-    // UPDATE KATEGORI
     elseif ($action === 'edit') {
         $id = (int)($_POST['category_id'] ?? 0);
         $name = trim($_POST['name'] ?? '');
@@ -52,11 +42,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_db_connected()) {
         }
     }
 
-    // HAPUS KATEGORI
     elseif ($action === 'delete') {
         $id = (int)($_POST['category_id'] ?? 0);
         if ($id > 0) {
-            // Cek apakah ada skill yang masih menginduk ke kategori ini
+
             $chk = $conn->query("SELECT COUNT(*) AS total FROM skills WHERE category_id = $id");
             $row = $chk ? $chk->fetch_assoc() : ['total' => 0];
 
@@ -73,14 +62,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && is_db_connected()) {
     exit;
 }
 
-// Ambil daftar kategori dengan total skill di dalamnya
 $categories = [];
 if (is_db_connected()) {
     $res = $conn->query("
-        SELECT c.*, COUNT(s.id) AS skill_count 
-        FROM categories c 
-        LEFT JOIN skills s ON c.id = s.category_id 
-        GROUP BY c.id 
+        SELECT c.*, COUNT(s.id) AS skill_count
+        FROM categories c
+        LEFT JOIN skills s ON c.id = s.category_id
+        GROUP BY c.id
         ORDER BY c.id ASC
     ");
     if ($res) {
@@ -91,7 +79,6 @@ if (is_db_connected()) {
 
 <div style="max-width: 1280px; margin: 0 auto;">
 
-    <!-- HEADER TITLE -->
     <div style="margin-bottom: 28px;">
         <h1 style="font-size: 26px; font-weight: 800; color: #0f172a;">
             Kelola Kategori Bidang Keahlian
@@ -101,10 +88,8 @@ if (is_db_connected()) {
         </p>
     </div>
 
-    <!-- DUA KOLOM: FORM TAMBAH KATEGORI & TABEL DAFTAR KATEGORI -->
     <div style="display: grid; grid-template-columns: 360px 1fr; gap: 28px; align-items: start;">
-        
-        <!-- FORM TAMBAH KATEGORI -->
+
         <div style="background: white; border-radius: 12px; padding: 24px; border: 1px solid #e2e8f0; box-shadow: var(--shadow-sm);">
             <h3 style="font-size: 16px; font-weight: 800; color: #0f172a; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
                 <?= icon('plus', '', '16px') ?> Tambah Kategori Baru
@@ -118,7 +103,7 @@ if (is_db_connected()) {
                     <label style="display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 6px;">
                         Nama Kategori
                     </label>
-                    <input type="text" name="name" required placeholder="Contoh: Seni Musik & Audio" 
+                    <input type="text" name="name" required placeholder="Contoh: Seni Musik & Audio"
                            style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13px; outline: none;">
                 </div>
 
@@ -126,7 +111,7 @@ if (is_db_connected()) {
                     <label style="display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 6px;">
                         Icon Emoji
                     </label>
-                    <input type="text" name="icon" value="💡" required placeholder="Contoh: 💻, 🎨, 🎵" 
+                    <input type="text" name="icon" value="💡" required placeholder="Contoh: 💻, 🎨, 🎵"
                            style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13px; outline: none;">
                 </div>
 
@@ -134,7 +119,7 @@ if (is_db_connected()) {
                     <label style="display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 6px;">
                         Deskripsi Singkat
                     </label>
-                    <textarea name="description" rows="3" placeholder="Jelaskan bidang apa saja yang dicakup kategori ini..." 
+                    <textarea name="description" rows="3" placeholder="Jelaskan bidang apa saja yang dicakup kategori ini..."
                               style="width: 100%; padding: 10px 14px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13px; outline: none; resize: vertical;"></textarea>
                 </div>
 
@@ -144,7 +129,6 @@ if (is_db_connected()) {
             </form>
         </div>
 
-        <!-- TABEL LIST KATEGORI -->
         <div style="background: white; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: var(--shadow-sm); overflow: hidden;">
             <div style="padding: 20px 24px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
                 <h3 style="font-size: 16px; font-weight: 800; color: #0f172a; margin: 0;">
