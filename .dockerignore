@@ -1,0 +1,8 @@
+.git
+.gitignore
+.vercel
+docs/
+tests/
+*.sql
+*.md
+*.docx
